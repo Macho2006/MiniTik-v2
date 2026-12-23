@@ -25,11 +25,15 @@ def verified_required(f):
 
 app = Flask(__name__)
 app.config['SESSION_PERMANENT'] = True
-app.secret_key = 'your_secret'
+SECRET_KEY = os.environ.get('SECRET_KEY')
+
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable is required")
+
+app.config['SECRET_KEY'] = SECRET_KEY
 app.config['PREFERRED_URL_SCHEME'] = 'https' # FIX 1: Force https urls on Render
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1) # FIX 2: Added x_prefix=1
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'minitik_secret_key_2026_change_this')
 
 # ===== FINAL COOKIE FIX FOR RENDER V5 =====
 is_prod = os.environ.get('RENDER') == 'true'
@@ -82,68 +86,66 @@ ALLOWED_EXT = {'mp4', 'mov', 'avi', 'jpg', 'jpeg', 'png', 'gif'}
 FILTERS = ['None', 'Grayscale', 'Sepia', 'Blur', 'Bright']
 from werkzeug.security import generate_password_hash
 
-# ===== SEED ADMIN USER - AUTO CREATE ON BOOT =====
-def create_admin_user():
-    admin_email = "mocugo2006@gmail.com"  # <-- CHANGE TO YOUR EMAIL
-    admin_password = "MachoDev@2026"   # <-- CHANGE TO STRONG PASSWORD
-    admin_username = ADMIN_USERNAME    # <-- "MachoDev" from line 80
-    
-    with app.app_context():
-        admin = User.query.filter_by(email=admin_email).first()
-        
-        if not admin:
-            print(f"Creating admin user: {admin_email}")
-            hashed_password = generate_password_hash(admin_password)
-            
-            new_admin = User(
-                id=1,  # Force ID 1 for CEO
-                username=admin_username,
-                is_admin=True,  # <-- MATCHES YOUR MODEL
-                profile_pic=None
-            )
-            new_admin.email = admin_email  # if email isn't in __init__
-            new_admin.password = hashed_password  # if password isn't in __init__
-            
-            db.session.add(new_admin)
-            db.session.commit()
-            print("Admin user created successfully!")
-        else:
-            print("Admin user already exists.")
-
-# ===== RUN THIS ON STARTUP - PUT AT THE VERY BOTTOM OF main.py =====
-with app.app_context():
-    db.create_all()
-    create_admin_user()
-
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXT
 
 def clean_username(name): # NEW: stops " User" vs "User" bug
     return name.strip()
-
 class User(UserMixin):
-    def __init__(self, id, username, email, password, is_admin=False, profile_pic=None):
+    def __init__(
+        self,
+        id,
+        username,
+        email=None,
+        password=None,
+        is_admin=False,
+        profile_pic=None,
+        verified=False
+    ):
         self.id = id
         self.username = username
         self.email = email
         self.password = password
-        self.is_admin = is_admin
+        self.is_admin = bool(is_admin)
         self.profile_pic = profile_pic
         self.verified = bool(verified)
 
+
 @login_manager.user_loader
 def load_user(user_id):
+    conn = None
     try:
-        conn = get_db(); c = conn.cursor()
-        c.execute("SELECT id, username, is_admin, profile_pic, verified FROM users WHERE id=%s", (user_id,))
-        user = c.fetchone()
-        conn.close()
-        if user:
-            return User(user['id'], user['username'], user['is_admin'], user['profile_pic'], user['verified'])
-    except:
-        return None
-    return None
+        conn = get_db()
+        c = conn.cursor()
 
+        c.execute("""
+            SELECT id, username, email, password_hash,
+                   is_admin, profile_pic, verified
+            FROM users
+            WHERE id = %s
+        """, (user_id,))
+
+        user = c.fetchone()
+
+        if user:
+            return User(
+                id=user['id'],
+                username=user['username'],
+                email=user['email'],
+                password=user['password_hash'],
+                is_admin=user['is_admin'],
+                profile_pic=user['profile_pic'],
+                verified=user['verified']
+            )
+
+    except Exception as e:
+        print("User loading error:", e)
+
+    finally:
+        if conn:
+            conn.close()
+
+    return None
 @app.template_filter('datetimeformat')
 def datetimeformat(value):
     try:
@@ -160,7 +162,7 @@ def get_db():
 def init_db():
     conn = get_db()
     c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, email TEXT UNIQUE, dob TEXT, region TEXT, bio TEXT DEFAULT '', profile_pic TEXT DEFAULT 'https://res.cloudinary.com/demo/image/upload/v131415/default_avatar.png', banned INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, pro_mode INTEGER DEFAULT 0, followers INTEGER DEFAULT 0, total_likes INTEGER DEFAULT 0, is_admin BOOLEAN DEFAULT FALSE)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text, username TEXT UNIQUE, password_hash TEXT, email TEXT UNIQUE, dob TEXT, region TEXT, bio TEXT DEFAULT '', profile_pic TEXT DEFAULT 'https://res.cloudinary.com/demo/image/upload/v131415/default_avatar.png', is_banned BOOLEAN DEFAULT FALSE, verified INTEGER DEFAULT 0, pro_mode INTEGER DEFAULT 0, followers INTEGER DEFAULT 0, total_likes INTEGER DEFAULT 0, is_admin BOOLEAN DEFAULT FALSE)''')
     c.execute('''CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, timestamp REAL, read INTEGER DEFAULT 0)''')
     c.execute('''CREATE TABLE IF NOT EXISTS videos(id SERIAL PRIMARY KEY, username TEXT, video TEXT, caption TEXT, likes INTEGER DEFAULT 0, timestamp REAL, type TEXT DEFAULT 'video', filter TEXT DEFAULT 'None')''')
     c.execute('''CREATE TABLE IF NOT EXISTS likes(video_id INTEGER, username TEXT, PRIMARY KEY(video_id, username))''')
@@ -225,13 +227,6 @@ def init_db():
 
     conn.commit()
     conn.close()
-def make_admin():
-    conn = get_db(); c = conn.cursor()
-    c.execute("SELECT 1 FROM users WHERE username=%s", (ADMIN_USERNAME,))
-    if c.fetchone():
-        c.execute("UPDATE users SET is_admin=TRUE WHERE username=%s", (ADMIN_USERNAME,))
-    conn.commit(); conn.close()
-
 def delete_old_stories():
     conn = get_db(); c = conn.cursor()
     twenty_four_hours_ago = time.time() - (24 * 60 * 60)
@@ -242,7 +237,6 @@ def delete_old_stories():
 def startup():
     if not hasattr(app, 'db_initialized'):
         init_db()
-        make_admin()
         delete_old_stories()
         app.db_initialized = True
 
@@ -256,36 +250,97 @@ def create_notification(username, actor, type, target_id, message):
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
-        username = clean_username(request.form['username']) # FIXED
-        conn = get_db(); c = conn.cursor()
+        username = clean_username(request.form['username'])
+        email = request.form['email'].strip().lower()
+        password = request.form['password']
+        dob = request.form['dob']
+        region = request.form['region']
+
+        if not username or not password or not email:
+            flash('Please complete all required fields.')
+            return redirect('/signup')
+
+        conn = None
         try:
-            c.execute("INSERT INTO users (username,password_hash,email,dob,region) VALUES (%s,%s,%s,%s,%s)",
-                (username, generate_password_hash(request.form['password']), request.form['email'], request.form['dob'], request.form['region']))
+            conn = get_db()
+            c = conn.cursor()
+            c.execute(
+                """INSERT INTO users
+                (username, password_hash, email, dob, region)
+                VALUES (%s, %s, %s, %s, %s)""",
+                (username, generate_password_hash(password),
+                 email, dob, region)
+            )
             conn.commit()
             flash('Account created! Please login.', 'success')
             return redirect('/login')
-        except:
-            flash('Username or Email already exists')
-            return redirect('/signup')
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            print("Signup error:", e)
+            flash('Registration failed. Please check your details.')
+
         finally:
-            conn.close()
+            if conn:
+                conn.close()
+
     return render_template('signup.html')
 
-# ===== FINAL LOGIN ROUTE FOR RENDER =====
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         username = clean_username(request.form['username'])
-        conn = get_db(); c = conn.cursor()
-        c.execute("SELECT * FROM users WHERE username=%s", (username,))
-        user = c.fetchone(); conn.close()
-        if user and check_password_hash(user['password_hash'], request.form['password']):
-            if user['banned']: flash('You are banned'); return redirect('/login')
-            user_obj = User(user['id'], user['username'], user['is_admin'], user['profile_pic'])
-            login_user(user_obj, remember=True, duration=timedelta(days=30)) # KEY: pass duration here
-            flash(f'Welcome back {user["username"]}!')
-            return redirect('/')
-        flash('Invalid login')
+        conn = None
+
+        try:
+            conn = get_db()
+            c = conn.cursor()
+
+            c.execute(
+                "SELECT * FROM users WHERE username=%s",
+                (username,)
+            )
+            user = c.fetchone()
+
+            if user and check_password_hash(
+                user['password_hash'],
+                request.form['password']
+            ):
+                if user['is_banned']:
+                    flash('You are banned')
+                    return redirect('/login')
+
+                user_obj = User(
+                    id=user['id'],
+                    username=user['username'],
+                    email=user['email'],
+                    password=user['password_hash'],
+                    is_admin=user['is_admin'],
+                    profile_pic=user['profile_pic'],
+                    verified=user['verified']
+                )
+
+                login_user(
+                    user_obj,
+                    remember=True,
+                    duration=timedelta(days=30)
+                )
+
+                flash(f'Welcome back {user["username"]}!')
+                return redirect('/')
+
+            flash('Invalid login')
+
+        except Exception as e:
+            print("Login error:", e)
+            flash('Login temporarily unavailable')
+
+        finally:
+            if conn:
+                conn.close()
+
     return render_template('login.html')
 # ===== END FIXED LOGIN =====
 
@@ -773,7 +828,7 @@ def admin():
 def ban_user(username):
     if not current_user.is_admin: return "Access Denied", 403
     conn = get_db(); c = conn.cursor()
-    c.execute("UPDATE users SET banned=1 WHERE username=%s", (username,))
+    c.execute("UPDATE users SET is_banned=TRUE WHERE username=%s", (username,))
     conn.commit(); conn.close()
     return redirect('/admin')
 
@@ -811,15 +866,6 @@ def support():
         flash('Ticket submitted!')
         return redirect('/support')
     return render_template('support.html')
-
-@app.route('/reset_admin')
-def reset_admin():
-    conn = get_db(); c = conn.cursor()
-    c.execute("DELETE FROM users WHERE username=%s", (ADMIN_USERNAME,))
-    c.execute("INSERT INTO users (username,password_hash,email,dob,region,is_admin) VALUES (%s,%s,%s,%s,%s,TRUE)",
-        (ADMIN_USERNAME, generate_password_hash('admin123'), 'mocugo2006@gmail.com', '2006-08-21', 'Other'))
-    conn.commit(); conn.close()
-    return "MachoDev RESET! Username: MachoDev Password: admin123"
 
 # ===== NEW: REAL TIME CHAT API ROUTES =====
 @app.route('/dm_send/<username>', methods=['POST'])

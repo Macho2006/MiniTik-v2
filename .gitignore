@@ -5,3 +5,6 @@ static/uploads/
 static/stories/
 *.pyc
 .DS_Store
+main_backup.py
+main_before_*.py
+*.log
