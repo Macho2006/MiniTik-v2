@@ -29,6 +29,7 @@ textarea:focus{border:1px solid #ff0050}
     <div class="card">
         <h3>Submit a Ticket</h3>
         <form method="POST" action="/submit_ticket">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <textarea name="issue" placeholder="Describe your issue... Account banned? Video not uploading? We got you" required></textarea><br><br>
             <button class="btn">Submit Ticket</button>
         </form>

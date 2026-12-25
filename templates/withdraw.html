@@ -9,6 +9,7 @@
     <p style="text-align:center;color:orange">Minimum $10. Paid manually until BVN is ready</p>
 
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="number" step="0.01" name="amount" placeholder="Amount in USD" required style="width:100%;padding:12px;background:#222;border:1px solid #333;border-radius:8px;color:#fff;margin:10px 0">
         
         <select name="method" required style="width:100%;padding:12px;background:#222;border:1px solid #333;border-radius:8px;color:#fff;margin:10px 0">

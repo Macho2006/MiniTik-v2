@@ -1,190 +1,704 @@
 {% extends "base.html" %}
 {% block content %}
+
 <style>
 .upload-container {
-    max-width: 600px;
+    box-sizing: border-box;
+    width: min(100%, 680px);
     margin: 0 auto;
-    text-align: center;
-    padding: 20px;
+    padding: 28px 18px 40px;
+    text-align: left;
 }
+
 .upload-container h1 {
-    color: #ff0050;
-    margin-bottom: 20px;
-}
-.upload-tabs{display:flex;gap:10px;margin-bottom:20px}
-.tab-btn{flex:1;padding:12px;background:#222;border:2px solid #333;border-radius:10px;color:white;cursor:pointer;font-weight:600;font-size:16px}
-.tab-btn.active{background:#ff0050;border-color:#ff0050}
-#camera-preview{width:100%;max-width:500px;border-radius:12px;background:#000;display:none;margin:10px auto}
-#camera-controls{display:none;margin:10px 0}
-.upload-form{display:none}
-.upload-form.active{display:block}
-.upload-container input,
-.upload-container textarea,
-.upload-container select {
-    width: 80%;
-    padding: 12px;
-    margin: 10px 0;
-    border-radius: 8px;
-    border: none;
-    background: #222;
     color: #fff;
-    font-size: 16px;
+    font-size: 30px;
+    font-weight: 800;
+    margin: 5px 0 8px;
 }
-.upload-container textarea {
-    height: 80px;
-    resize: none;
-}
-.upload-container label {
+
+.upload-container h1::after {
+    content: "";
     display: block;
-    margin-top: 15px;
-    color: #00f5d4;
-    font-weight: bold;
-}
-.btn {
+    width: 48px;
+    height: 4px;
     background: #ff0050;
-    color: #fff;
-    padding: 14px 40px;
-    border: none;
-    border-radius: 8px;
+    border-radius: 5px;
+    margin-top: 12px;
+}
+
+.upload-subtitle {
+    color: #9999a5;
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+.upload-tabs {
+    display: flex;
+    gap: 12px;
+    margin: 25px 0 18px;
+}
+
+.tab-btn {
+    flex: 1;
+    min-height: 52px;
+    padding: 13px;
+    background: #17171d;
+    border: 1px solid #30303a;
+    border-radius: 14px;
+    color: #c9c9d2;
+    font-size: 15px;
+    font-weight: 700;
     cursor: pointer;
-    font-size: 18px;
-    font-weight: bold;
-    margin-top: 20px;
 }
-.btn:hover {
-    background: #e00045;
+
+.tab-btn.active {
+    background: linear-gradient(135deg, #ff0050, #d90045);
+    border-color: #ff0050;
+    color: white;
+    box-shadow: 0 7px 20px #ff005033;
 }
-.btn-record{background:#ff0050}
-.btn-stop{background:#333}
-.back-link {
+
+.upload-form {
+    display: none;
+    background: #17171d;
+    border: 1px solid #30303a;
+    border-radius: 20px;
+    padding: 20px;
+    margin-top: 15px;
+}
+
+.upload-form.active {
     display: block;
-    margin-top: 20px;
-    color: #00f5d4;
 }
+
+.upload-form input[type="file"] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 16px;
+    margin: 5px 0 18px;
+    background: #202027;
+    border: 1px dashed #555563;
+    border-radius: 14px;
+    color: #ddd;
+}
+
+.upload-form textarea,
+.upload-form select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 50px;
+    padding: 14px;
+    margin: 8px 0 16px;
+    border: 1px solid #34343e;
+    border-radius: 12px;
+    background: #202027;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+.upload-form textarea {
+    min-height: 105px;
+    resize: vertical;
+}
+
+.upload-form textarea:focus,
+.upload-form select:focus {
+    border-color: #ff0050;
+}
+
+.upload-form label {
+    display: block;
+    margin: 12px 0 5px;
+    color: #dedee5;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.btn {
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 13px 20px;
+    border: 0;
+    border-radius: 12px;
+    background: #ff0050;
+    color: white;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.upload-form .btn {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.btn:active {
+    transform: scale(.98);
+}
+
+#camera-preview {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    max-height: 65vh;
+    object-fit: cover;
+    border: 1px solid #353540;
+    border-radius: 18px;
+    background: #080808;
+    margin: 12px auto;
+}
+
+#camera-controls {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    background: #17171d;
+    border: 1px solid #30303a;
+    border-radius: 16px;
+}
+
+#camera-controls .btn {
+    flex: 1;
+    min-width: 110px;
+}
+
+#camera-controls .btn-stop {
+    background: #34343e;
+}
+
+.back-link {
+    display: inline-block;
+    margin: 22px 0 0;
+    color: #ff4d80;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+@media (max-width: 480px) {
+    .upload-container {
+        padding: 22px 13px 35px;
+    }
+
+    .upload-container h1 {
+        font-size: 27px;
+    }
+
+    .upload-form {
+        padding: 16px;
+    }
+
+    .tab-btn {
+        font-size: 14px;
+        padding: 11px 7px;
+    }
+}
+
+/* MANUAL PHOTO CROP */
+.photo-canvas {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    line-height: 0;
+    touch-action: none;
+}
+#photo-preview {
+    display: none;
+    max-width: 100%;
+    max-height: 420px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transform-origin: center;
+}
+.crop-frame {
+    display: none;
+    position: absolute;
+    left: 10%;
+    top: 10%;
+    width: 80%;
+    height: 80%;
+    border: 2px solid #ff0050;
+    box-sizing: border-box;
+    z-index: 5;
+    touch-action: none;
+    cursor: move;
+    background:
+        linear-gradient(to right, transparent 33.1%, #ffffff70 33.3%, transparent 33.6%, transparent 66.4%, #ffffff70 66.6%, transparent 66.9%),
+        linear-gradient(to bottom, transparent 33.1%, #ffffff70 33.3%, transparent 33.6%, transparent 66.4%, #ffffff70 66.6%, transparent 66.9%);
+}
+.crop-frame.active { display: block; }
+.crop-handle {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #ff0050;
+    box-sizing: border-box;
+}
+.crop-handle.top-left { left: -9px; top: -9px; cursor: nwse-resize; }
+.crop-handle.top-right { right: -9px; top: -9px; cursor: nesw-resize; }
+.crop-handle.bottom-left { left: -9px; bottom: -9px; cursor: nesw-resize; }
+.crop-handle.bottom-right { right: -9px; bottom: -9px; cursor: nwse-resize; }
+
+/* MINITIK PHOTO EDITOR */
+.photo-editor {
+    display: none;
+    margin: 18px 0;
+    padding: 15px;
+    background: #111116;
+    border: 1px solid #34343e;
+    border-radius: 17px;
+}
+.photo-editor.visible {
+    display: block;
+}
+.editor-heading {
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+.photo-stage {
+    width: 100%;
+    min-height: 180px;
+    max-height: 440px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #080808;
+    border-radius: 13px;
+}
+#photo-preview {
+    display: none;
+    max-width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    transform-origin: center;
+}
+.filter-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+}
+.filter-option {
+    min-height: 42px;
+    padding: 8px 5px;
+    border: 1px solid #383844;
+    border-radius: 10px;
+    background: #202027;
+    color: #ddd;
+    font-size: 12px;
+    font-weight: 700;
+}
+.filter-option.active {
+    border-color: #ff0050;
+    background: #421326;
+    color: white;
+}
+.editor-control {
+    margin: 15px 0;
+}
+.editor-control label {
+    display: flex;
+    justify-content: space-between;
+    color: #ddd;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+.editor-control input[type="range"] {
+    width: 100%;
+    accent-color: #ff0050;
+}
+.editor-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+.editor-actions button {
+    flex: 1;
+    min-width: 90px;
+    min-height: 42px;
+    border: 1px solid #383844;
+    border-radius: 10px;
+    background: #24242d;
+    color: white;
+    font-weight: 700;
+}
+.editor-note {
+    color: #9999a5;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-top: 10px;
+}
+
 </style>
 
 <div class="upload-container">
+
     <h1>Create</h1>
+    <p class="upload-subtitle">
+        Share your moments with the MiniTik community.
+    </p>
 
     <div class="upload-tabs">
-        <button class="tab-btn active" onclick="switchTab('gallery')">📁 Gallery</button>
-        <button class="tab-btn" onclick="switchTab('camera')">📹 Camera</button>
+        <button type="button"
+                class="tab-btn active"
+                onclick="switchTab('gallery', this)">
+            📁 Gallery
+        </button>
+
+        <button type="button"
+                class="tab-btn"
+                onclick="switchTab('camera', this)">
+            📹 Camera
+        </button>
     </div>
 
     <!-- CAMERA PREVIEW -->
-    <video id="camera-preview" autoplay playsinline></video>
+    <video id="camera-preview"
+           autoplay
+           playsinline
+           muted></video>
+
     <div id="camera-controls">
-        <button class="btn btn-record" id="start-record">🔴 Record</button>
-        <button class="btn btn-stop" id="stop-record" style="display:none;">⏹️ Stop</button>
-        <button class="btn" id="take-photo">📸 Photo</button>
+        <button type="button"
+                class="btn btn-record"
+                id="start-record">
+            🔴 Record
+        </button>
+
+        <button type="button"
+                class="btn btn-stop"
+                id="stop-record"
+                style="display:none;">
+            ⏹ Stop
+        </button>
+
+        <button type="button"
+                class="btn"
+                id="take-photo">
+            📸 Photo
+        </button>
     </div>
 
     <!-- GALLERY FORM -->
-    <form method="POST" enctype="multipart/form-data" class="upload-form active" id="gallery-form">
-        <input type="file" name="video" accept="video/*,image/*" required><br>
+    <form method="POST"
+          enctype="multipart/form-data"
+          class="upload-form active"
+          id="gallery-form">
 
-        <textarea name="caption" placeholder="Write a caption..."></textarea><br>
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
 
-        <label>Choose Filter:</label>
-        <select name="filter">
-            {% for f in filters %}
-            <option value="{{ f }}">{{ f }}</option>
-            {% endfor %}
-        </select><br>
+        <label>Select a photo or video</label>
 
-        <button class="btn" type="submit">Post</button>
+        <input type="file"
+               id="gallery-file"
+               name="video"
+               accept="video/*,image/*"
+               required>
+
+        <input type="file"
+               name="cover"
+               id="video-cover-file"
+               accept="image/jpeg"
+               hidden>
+
+        <!-- MINITIK PHOTO EDITOR -->
+        <section class="photo-editor" id="photo-editor">
+            <div class="editor-heading">Edit your photo</div>
+
+            <div class="photo-stage" id="photo-stage">
+                <div class="photo-canvas">
+                    <img id="photo-preview" alt="Photo editing preview">
+                    <div class="crop-frame" id="crop-frame">
+                        <span class="crop-handle top-left"></span>
+                        <span class="crop-handle top-right"></span>
+                        <span class="crop-handle bottom-left"></span>
+                        <span class="crop-handle bottom-right"></span>
+                    </div>
+                </div>
+            </div>
+
+            <label>Filters</label>
+            <div class="filter-list">
+                <button type="button" class="filter-option active" data-filter="original">Original</button>
+                <button type="button" class="filter-option" data-filter="cinematic">Cinematic</button>
+                <button type="button" class="filter-option" data-filter="golden">Golden</button>
+                <button type="button" class="filter-option" data-filter="noir">Noir</button>
+                <button type="button" class="filter-option" data-filter="vivid">Vivid</button>
+                <button type="button" class="filter-option" data-filter="dream">Dream</button>
+            </div>
+
+            <div class="editor-control">
+                <label for="photo-brightness">Brightness <span id="brightness-value">100%</span></label>
+                <input type="range" id="photo-brightness" min="50" max="150" value="100">
+            </div>
+
+            <div class="editor-control">
+                <label for="photo-contrast">Contrast <span id="contrast-value">100%</span></label>
+                <input type="range" id="photo-contrast" min="50" max="150" value="100">
+            </div>
+
+            <div class="editor-control">
+                <label for="photo-saturation">Saturation <span id="saturation-value">100%</span></label>
+                <input type="range" id="photo-saturation" min="0" max="200" value="100">
+            </div>
+
+            <div class="editor-actions">
+                <button type="button" id="rotate-photo">↻ Rotate</button>
+                <button type="button" id="crop-square">Square crop</button>
+                <button type="button" id="crop-portrait">Portrait crop</button>
+                <button type="button" id="reset-photo">Reset</button>
+            </div>
+
+            <p class="editor-note">
+                Your edits will be applied to the exported image before uploading.
+            </p>
+        </section>
+
+        <input type="hidden" name="filter" id="photo-filter-value" value="Original">
+        <input type="hidden" name="photo-edited" id="photo-edited" value="0">
+
+
+        <label>Caption</label>
+
+        <textarea name="caption"
+                  placeholder="Write something about your post..."></textarea>
+
+
+
+        <button class="btn" type="submit">
+            Share Post
+        </button>
     </form>
 
     <!-- CAMERA FORM -->
-    <form method="POST" enctype="multipart/form-data" class="upload-form" id="camera-form">
-        <input type="file" name="video" id="recorded-file" style="display:none" required>
+    <form method="POST"
+          enctype="multipart/form-data"
+          class="upload-form"
+          id="camera-form">
 
-        <textarea name="caption" placeholder="Write a caption..."></textarea><br>
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
 
-        <label>Choose Filter:</label>
+        <input type="file"
+               name="video"
+               id="recorded-file"
+               style="display:none"
+               required>
+
+        <label>Caption</label>
+
+        <textarea name="caption"
+                  placeholder="Write something about your post..."></textarea>
+
+        <label>Choose Filter</label>
+
         <select name="filter">
             {% for f in filters %}
             <option value="{{ f }}">{{ f }}</option>
             {% endfor %}
-        </select><br>
+        </select>
 
-        <button class="btn" type="submit">Post</button>
+        <button class="btn" type="submit">
+            Share Post
+        </button>
     </form>
 
     <a href="/" class="back-link">← Back to Home</a>
+
 </div>
 
 <script>
-let stream;
-let mediaRecorder;
+let stream = null;
+let mediaRecorder = null;
 let recordedChunks = [];
 
-function switchTab(tab){
-    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.upload-form').forEach(f=>f.classList.remove('active'));
+function switchTab(tab, button) {
+    document.querySelectorAll('.tab-btn')
+        .forEach(b => b.classList.remove('active'));
 
-    if(tab === 'gallery'){
-        event.target.classList.add('active');
-        document.getElementById('gallery-form').classList.add('active');
-        document.getElementById('camera-preview').style.display='none';
-        document.getElementById('camera-controls').style.display='none';
-        if(stream) stream.getTracks().forEach(t=>t.stop());
+    document.querySelectorAll('.upload-form')
+        .forEach(f => f.classList.remove('active'));
+
+    button.classList.add('active');
+
+    const preview = document.getElementById('camera-preview');
+    const controls = document.getElementById('camera-controls');
+
+    if (tab === 'gallery') {
+        document.getElementById('gallery-form')
+            .classList.add('active');
+
+        preview.style.display = 'none';
+        controls.style.display = 'none';
+
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
     }
-    if(tab === 'camera'){
-        event.target.classList.add('active');
-        document.getElementById('camera-form').classList.add('active');
-        document.getElementById('camera-preview').style.display='block';
-        document.getElementById('camera-controls').style.display='block';
+
+    if (tab === 'camera') {
+        document.getElementById('camera-form')
+            .classList.add('active');
+
+        preview.style.display = 'block';
+        controls.style.display = 'flex';
+
         startCamera();
     }
 }
 
-async function startCamera(){
-    try{
-        stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:true});
+async function startCamera() {
+    try {
+        if (stream) return;
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: true
+        });
+
         document.getElementById('camera-preview').srcObject = stream;
-    }catch(err){
+
+    } catch (err) {
         alert("Camera Error: " + err.message);
     }
 }
 
 // RECORD VIDEO
 document.getElementById('start-record').onclick = () => {
-    recordedChunks = [];
-    mediaRecorder = new MediaRecorder(stream, {mimeType: 'video/webm'});
-    mediaRecorder.ondataavailable = e => { if(e.data.size > 0) recordedChunks.push(e.data); };
-    mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunks, {type: 'video/webm'});
-        const file = new File([blob], "minitik_video.webm", {type: 'video/webm'});
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        document.getElementById('recorded-file').files = dt.files;
-        alert("✅ Video recorded! Add caption and Post.");
-    };
-    mediaRecorder.start();
-    document.getElementById('start-record').style.display='none';
-    document.getElementById('stop-record').style.display='inline-block';
-}
+    if (!stream) {
+        alert("Camera is not ready yet.");
+        return;
+    }
 
+    if (!window.MediaRecorder) {
+        alert("Video recording is not supported by this browser.");
+        return;
+    }
+
+    recordedChunks = [];
+
+    const mimeTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+    ];
+
+    const supportedType = mimeTypes.find(type =>
+        MediaRecorder.isTypeSupported(type)
+    );
+
+    try {
+        mediaRecorder = supportedType
+            ? new MediaRecorder(stream, { mimeType: supportedType })
+            : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = e => {
+            if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const mime = mediaRecorder.mimeType || 'video/webm';
+            const extension = mime.includes('mp4') ? 'mp4' : 'webm';
+
+            const blob = new Blob(recordedChunks, { type: mime });
+
+            const file = new File(
+                [blob],
+                "minitik_video." + extension,
+                { type: mime }
+            );
+
+            const dt = new DataTransfer();
+            dt.items.add(file);
+
+            document.getElementById('recorded-file').files = dt.files;
+
+            alert("Video recorded! Add your caption and share.");
+        };
+
+        mediaRecorder.start();
+
+        document.getElementById('start-record').style.display = 'none';
+        document.getElementById('stop-record').style.display = 'inline-block';
+
+    } catch (err) {
+        alert("Recording Error: " + err.message);
+    }
+};
+
+// STOP RECORDING
 document.getElementById('stop-record').onclick = () => {
-    mediaRecorder.stop();
-    document.getElementById('stop-record').style.display='none';
-    document.getElementById('start-record').style.display='inline-block';
-}
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+    }
+
+    document.getElementById('stop-record').style.display = 'none';
+    document.getElementById('start-record').style.display = 'inline-block';
+};
 
 // TAKE PHOTO
 document.getElementById('take-photo').onclick = () => {
     const video = document.getElementById('camera-preview');
+
+    if (!video.videoWidth || !video.videoHeight) {
+        alert("Camera is not ready yet.");
+        return;
+    }
+
     const canvas = document.createElement('canvas');
-    canvas.width = 1080; canvas.height = 1920; // 9:16 TikTok ratio
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    canvas.getContext('2d').drawImage(
+        video, 0, 0, canvas.width, canvas.height
+    );
+
     canvas.toBlob(blob => {
-        const file = new File([blob], "minitik_photo.jpg", {type: 'image/jpeg'});
+        if (!blob) {
+            alert("Could not capture photo.");
+            return;
+        }
+
+        const file = new File(
+            [blob],
+            "minitik_photo.jpg",
+            { type: 'image/jpeg' }
+        );
+
         const dt = new DataTransfer();
         dt.items.add(file);
+
         document.getElementById('recorded-file').files = dt.files;
-        alert("✅ Photo taken! Add caption and Post.");
+
+        alert("Photo captured! Add your caption and share.");
     }, 'image/jpeg', 0.9);
-}
+};
+
+// Stop camera when leaving the page
+window.addEventListener('beforeunload', () => {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+});
 </script>
+
+
+<script src="{{ url_for('static', filename='photo_editor.js') }}"></script>
+<script src="{{ url_for('static', filename='video_editor.js') }}"></script>
 {% endblock %}

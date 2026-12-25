@@ -25,9 +25,15 @@
             {% if u == current_user.username %}
                 <span class="btn-following">You</span>
             {% elif u in following %}
-                <a href="/unfollow/{{ u }}" class="btn-following">Following</a>
+                <form method="POST" action="/follow/{{ u }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn-following">Following</button>
+</form>
             {% else %}
-                <a href="/follow/{{ u }}" class="btn-follow">Follow</a>
+                <form method="POST" action="/follow/{{ u }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn-follow">Follow</button>
+</form>
             {% endif %}
         </div>
         {% endfor %}

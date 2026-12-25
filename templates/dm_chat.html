@@ -23,6 +23,7 @@
         {% endfor %}
     </div>
     <form class="chat-input" id="chat-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <!-- FIX 1: ADD name="message" -->
         <input type="text" name="message" id="message-input" placeholder="Message..." autocomplete="off">
         <button type="submit" id="send-btn">➤</button> <!-- ADDED: id for spam fix -->
@@ -60,6 +61,7 @@ document.getElementById('chat-form').onsubmit = async (e) => {
     // FIX 2: Send with proper form data
     const formData = new FormData();
     formData.append('message', msg);
+    formData.append('csrf_token', document.querySelector('#chat-form input[name="csrf_token"]').value);
     await fetch(`/dm_send/${friend}`, {method:'POST', body: formData});
     
     // REMOVED: instant append. Let polling handle it to avoid duplicates

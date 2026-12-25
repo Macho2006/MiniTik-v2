@@ -15,6 +15,15 @@
 <div class="notif-list">
     <h1 class="page-title">Notifications 🔔</h1>
 
+    {% if notifications|selectattr('is_read', 'equalto', 0)|list %}
+<form method="POST" action="/notifications/mark-read" style="margin-bottom:15px;text-align:right">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" style="background:#00f2ea;color:#000;border:0;padding:9px 14px;border-radius:7px;font-weight:bold;cursor:pointer">
+            Mark all as read
+        </button>
+    </form>
+{% endif %}
+
 {% if notifications %}
   {% for n in notifications %}
   <a href="{{ n.link if n.link else '#' }}" style="text-decoration:none;color:white">

@@ -40,6 +40,7 @@
     </div>
 
     <form action="/dm/send/{{ other_user }}" method="POST" class="input-box">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="message" placeholder="Type a message..." required autocomplete="off">
         <button type="submit">Send</button>
     </form>

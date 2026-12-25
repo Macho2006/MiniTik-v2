@@ -10,6 +10,7 @@ import cloudinary, cloudinary.uploader
 from datetime import datetime, timedelta # FIXED: added timedelta
 from werkzeug.middleware.proxy_fix import ProxyFix
 from functools import wraps
+from flask_wtf.csrf import CSRFProtect
 from flask import abort, flash, redirect, url_for
 
 def verified_required(f):
@@ -24,6 +25,31 @@ def verified_required(f):
     return decorated_function
 
 app = Flask(__name__)
+
+@app.template_filter("hashtag_links")
+def hashtag_links(caption):
+    import re
+    from markupsafe import Markup, escape
+
+    text = str(caption or "")
+    pattern = re.compile(r"(?<![\w])#([\w]+)", re.UNICODE)
+
+    parts = []
+    last = 0
+
+    for match in pattern.finditer(text):
+        parts.append(str(escape(text[last:match.start()])))
+        tag = match.group(1)
+        url_tag = tag.lower()
+        parts.append(
+            f'<a href="/hashtag/{url_tag}" '
+            f'style="color:#ff0050">#{escape(tag)}</a>'
+        )
+        last = match.end()
+
+    parts.append(str(escape(text[last:])))
+    return Markup("".join(parts))
+csrf = CSRFProtect()  # Initialized later after existing forms receive tokens
 app.config['SESSION_PERMANENT'] = True
 SECRET_KEY = os.environ.get('SECRET_KEY')
 
@@ -31,6 +57,10 @@ if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable is required")
 
 app.config['SECRET_KEY'] = SECRET_KEY
+
+# CSRF preparation: generate tokens without enforcing them yet
+app.config['WTF_CSRF_CHECK_DEFAULT'] = False
+csrf.init_app(app)
 app.config['PREFERRED_URL_SCHEME'] = 'https' # FIX 1: Force https urls on Render
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1) # FIX 2: Added x_prefix=1
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
@@ -82,7 +112,7 @@ if DATABASE_URL and 'sslmode' not in DATABASE_URL:
     DATABASE_URL += '?sslmode=require'
 
 ADMIN_USERNAME = "MachoDev"
-ALLOWED_EXT = {'mp4', 'mov', 'avi', 'jpg', 'jpeg', 'png', 'gif'}
+ALLOWED_EXT = {'mp4', 'mov', 'avi', 'webm', 'jpg', 'jpeg', 'png', 'gif'}
 FILTERS = ['None', 'Grayscale', 'Sepia', 'Blur', 'Bright']
 from werkzeug.security import generate_password_hash
 
@@ -159,6 +189,34 @@ def get_db():
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
     return conn
 
+
+def save_video_hashtags(c, video_id, caption):
+    """Extract hashtags from a video caption and link them to the video."""
+    import re
+
+    tags = set(re.findall(r"(?<![\w])#([\w]+)", caption or "", re.UNICODE))
+
+    for tag in tags:
+        tag = tag.lower()
+
+        c.execute("""
+            INSERT INTO hashtags (tag)
+            VALUES (%s)
+            ON CONFLICT (tag) DO NOTHING
+        """, (tag,))
+
+        c.execute("SELECT id FROM hashtags WHERE tag=%s", (tag,))
+        hashtag = c.fetchone()
+
+        if hashtag:
+            c.execute("""
+                INSERT INTO post_hashtags
+                    (hashtag_id, content_type, content_id)
+                VALUES (%s, 'video', %s)
+                ON CONFLICT (hashtag_id, content_type, content_id)
+                DO NOTHING
+            """, (hashtag["id"], video_id))
+
 def init_db():
     conn = get_db()
     c = conn.cursor()
@@ -225,6 +283,12 @@ def init_db():
     )''')
     # ===== END MONETIZATION =====
 
+    # Performance indexes for frequently used app actions
+    c.execute("CREATE INDEX IF NOT EXISTS idx_comments_video_id ON comments(video_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(username, is_read)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_following_following ON following(following)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_videos_timestamp ON videos(timestamp DESC)")
+
     conn.commit()
     conn.close()
 def delete_old_stories():
@@ -246,6 +310,23 @@ def create_notification(username, actor, type, target_id, message):
     c.execute("INSERT INTO notifications (username, actor, type, target_id, message, timestamp) VALUES (%s,%s,%s,%s,%s,%s)",
               (username, actor, type, target_id, message, time.time()))
     conn.commit(); conn.close()
+
+
+def users_block_each_other(c, username_a, username_b):
+    c.execute("""
+        SELECT EXISTS (
+            SELECT 1
+            FROM blocks b
+            JOIN users blocker ON blocker.id = b.blocker_id
+            JOIN users blocked ON blocked.id = b.blocked_id
+            WHERE
+                (blocker.username=%s AND blocked.username=%s)
+                OR
+                (blocker.username=%s AND blocked.username=%s)
+        ) AS blocked
+    """, (username_a, username_b, username_b, username_a))
+    return c.fetchone()['blocked']
+
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -344,7 +425,7 @@ def login():
     return render_template('login.html')
 # ===== END FIXED LOGIN =====
 
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 @login_required
 def logout():
     logout_user()
@@ -413,13 +494,30 @@ def index():
     c.execute("""
         SELECT v.*, u.profile_pic, u.verified,
         (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
-        FROM videos v JOIN users u ON v.username=u.username ORDER BY timestamp DESC
-    """)
+        FROM videos v JOIN users u ON v.username=u.username WHERE TRUE
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+        ORDER BY timestamp DESC
+    """, (str(current_user.id), str(current_user.id)))
     videos = c.fetchall()
 
     # NEW: GET VIDEOS YOU ALREADY LIKED
     c.execute("SELECT video_id FROM likes WHERE username=%s", (current_user.username,))
     liked_video_ids = [r['video_id'] for r in c.fetchall()]
+
+    c.execute(
+        "SELECT content_id FROM saved_posts WHERE user_id=%s AND content_type='video'",
+        (str(current_user.id),)
+    )
+    saved_video_ids = [r['content_id'] for r in c.fetchall()]
 
     twenty_four_hours_ago = time.time() - (24 * 60 * 60)
     c.execute("SELECT DISTINCT ON (s.username) s.*, u.profile_pic FROM stories s JOIN users u ON s.username=u.username WHERE s.timestamp > %s ORDER BY s.username, s.timestamp DESC", (twenty_four_hours_ago,))
@@ -427,7 +525,75 @@ def index():
     c.execute("SELECT following FROM following WHERE follower=%s", (current_user.username,))
     following = [r['following'] for r in c.fetchall()]
     conn.close()
-    return render_template('index.html', videos=videos, stories=stories, current_user=current_user.username, following=following, liked_video_ids=liked_video_ids, tab='foryou')
+    return render_template('index.html', videos=videos, stories=stories, following=following, liked_video_ids=liked_video_ids, saved_video_ids=saved_video_ids, tab='foryou')
+
+@app.route('/hashtag/<tag>')
+@login_required
+def hashtag_page(tag):
+    import re
+
+    tag = tag.lower()
+
+    if not re.fullmatch(r"[a-z0-9_]+", tag):
+        return "Invalid hashtag", 400
+
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute("""
+        SELECT v.*, u.profile_pic, u.verified,
+        (SELECT COUNT(*) FROM comments WHERE video_id=v.id) AS comment_count
+        FROM videos v
+        JOIN post_hashtags ph
+            ON ph.content_id=v.id AND ph.content_type='video'
+        JOIN hashtags h ON h.id=ph.hashtag_id
+        JOIN users u ON u.username=v.username
+        WHERE h.tag=%s
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+        ORDER BY v.timestamp DESC
+    """, (tag, str(current_user.id), str(current_user.id)))
+
+    videos = c.fetchall()
+
+    c.execute(
+        "SELECT video_id FROM likes WHERE username=%s",
+        (current_user.username,)
+    )
+    liked_video_ids = [r['video_id'] for r in c.fetchall()]
+
+    c.execute("""
+        SELECT content_id FROM saved_posts
+        WHERE user_id=%s AND content_type='video'
+    """, (str(current_user.id),))
+    saved_video_ids = [r['content_id'] for r in c.fetchall()]
+
+    c.execute(
+        "SELECT following FROM following WHERE follower=%s",
+        (current_user.username,)
+    )
+    following = [r['following'] for r in c.fetchall()]
+
+    conn.close()
+
+    return render_template(
+        'index.html',
+        videos=videos,
+        following=following,
+        liked_video_ids=liked_video_ids,
+        saved_video_ids=saved_video_ids,
+        tab='hashtag',
+        hashtag=tag
+    )
+
 
 @app.route('/following')
 @login_required
@@ -438,17 +604,34 @@ def following_feed(): # Renamed to avoid conflict with /following users list
         (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
         FROM videos v JOIN users u ON v.username=u.username
         WHERE v.username IN (SELECT following FROM following WHERE follower=%s)
+
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
         ORDER BY timestamp DESC
-    """, (current_user.username,))
+    """, (current_user.username, str(current_user.id), str(current_user.id)))
     videos = c.fetchall()
     # NEW: GET VIDEOS YOU ALREADY LIKED
     c.execute("SELECT video_id FROM likes WHERE username=%s", (current_user.username,))
     liked_video_ids = [r['video_id'] for r in c.fetchall()]
+
+    c.execute(
+        "SELECT content_id FROM saved_posts WHERE user_id=%s AND content_type='video'",
+        (str(current_user.id),)
+    )
+    saved_video_ids = [r['content_id'] for r in c.fetchall()]
     # NEW: GET FOLLOWING LIST FOR BUTTON STATE
     c.execute("SELECT following FROM following WHERE follower=%s", (current_user.username,))
     following = [r['following'] for r in c.fetchall()]
     conn.close()
-    return render_template('index.html', videos=videos, current_user=current_user.username, following=following, liked_video_ids=liked_video_ids, tab='following')
+    return render_template('index.html', videos=videos, following=following, liked_video_ids=liked_video_ids, saved_video_ids=saved_video_ids, tab='following')
 
 
 @app.route('/trending')
@@ -457,8 +640,19 @@ def trending():
     c.execute("""
         SELECT v.*, u.profile_pic, u.verified,
         (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
-        FROM videos v JOIN users u ON v.username=u.username ORDER BY likes DESC LIMIT 20
-    """)
+        FROM videos v JOIN users u ON v.username=u.username WHERE TRUE
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+        ORDER BY likes DESC LIMIT 20
+    """, (str(current_user.id) if current_user.is_authenticated else None, str(current_user.id) if current_user.is_authenticated else None))
     videos = c.fetchall()
     # NEW: GET VIDEOS YOU ALREADY LIKED
     liked_video_ids = []
@@ -468,8 +662,41 @@ def trending():
         liked_video_ids = [r['video_id'] for r in c.fetchall()]
         c.execute("SELECT following FROM following WHERE follower=%s", (current_user.username,))
         following = [r['following'] for r in c.fetchall()]
+        c.execute(
+            "SELECT content_id FROM saved_posts WHERE user_id=%s AND content_type='video'",
+            (str(current_user.id),)
+        )
+        saved_video_ids = [r['content_id'] for r in c.fetchall()]
+    else:
+        saved_video_ids = []
+
     conn.close()
-    return render_template('index.html', videos=videos, current_user=current_user.username if current_user.is_authenticated else '', following=following, liked_video_ids=liked_video_ids, tab='trending')
+    return render_template('index.html', videos=videos, following=following,
+                           liked_video_ids=liked_video_ids,
+                           saved_video_ids=saved_video_ids, tab='trending')
+
+
+@app.route('/saved')
+@login_required
+def saved_posts_page():
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute("""
+        SELECT v.*, u.profile_pic, u.verified,
+               sp.created_at AS saved_at,
+               (SELECT COUNT(*) FROM comments WHERE video_id=v.id) AS comment_count
+        FROM saved_posts sp
+        JOIN videos v ON v.id=sp.content_id
+        JOIN users u ON v.username=u.username
+        WHERE sp.user_id=%s AND sp.content_type='video'
+        ORDER BY sp.created_at DESC
+    """, (str(current_user.id),))
+
+    videos = c.fetchall()
+    conn.close()
+
+    return render_template('saved.html', videos=videos, tab='saved')
 
 # ===== PROFILE ROUTES - FIXED FOR DASHBOARD =====
 # FIX 1: /profile redirects to logged in user's profile
@@ -522,21 +749,94 @@ def profile(username): # REMOVED @login_required SO OTHERS CAN VIEW
     if current_username:
         c.execute("SELECT 1 FROM following WHERE follower=%s AND following=%s", (current_username, username))
         is_following = c.fetchone() is not None
+
+    # Check whether the current user has blocked this profile
+    is_blocked_by_me = False
+    if current_username and current_username != username:
+        c.execute(
+            "SELECT 1 FROM blocks WHERE blocker_id=%s AND blocked_id=%s",
+            (str(current_user.id), str(user['id']))
+        )
+        is_blocked_by_me = c.fetchone() is not None
     
     conn.close()
     return render_template('profile.html', 
         user=user, 
         videos=videos, 
         is_following=is_following, 
+        is_blocked_by_me=is_blocked_by_me,
         following_count=following_count, 
         current_user=current_username # FIXED TYPO: was currennt_user
     )
 # ===== END PROFILE ROUTES =====
 
-@app.route('/follow/<username>')
+@app.route('/block/<username>', methods=['POST'])
+@login_required
+def toggle_block(username):
+    if username == current_user.username:
+        return redirect(f'/profile/{username}')
+
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute("SELECT id FROM users WHERE username=%s", (username,))
+    target = c.fetchone()
+
+    if not target:
+        conn.close()
+        return "User not found", 404
+
+    blocker_id = str(current_user.id)
+    blocked_id = str(target['id'])
+
+    c.execute(
+        "SELECT 1 FROM blocks WHERE blocker_id=%s AND blocked_id=%s",
+        (blocker_id, blocked_id)
+    )
+
+    if c.fetchone():
+        c.execute(
+            "DELETE FROM blocks WHERE blocker_id=%s AND blocked_id=%s",
+            (blocker_id, blocked_id)
+        )
+    else:
+        c.execute(
+            """INSERT INTO blocks (blocker_id, blocked_id)
+               VALUES (%s, %s)
+               ON CONFLICT (blocker_id, blocked_id) DO NOTHING""",
+            (blocker_id, blocked_id)
+        )
+
+        c.execute(
+            """DELETE FROM following
+               WHERE (follower=%s AND following=%s)
+                  OR (follower=%s AND following=%s)""",
+            (current_user.username, username,
+             username, current_user.username)
+        )
+
+        c.execute(
+            """UPDATE users
+               SET followers = (
+                   SELECT COUNT(*) FROM following
+                   WHERE following = users.username
+               )
+               WHERE username IN (%s, %s)""",
+            (current_user.username, username)
+        )
+
+    conn.commit()
+    conn.close()
+    return redirect(f'/profile/{username}')
+
+
+@app.route('/follow/<username>', methods=['POST'])
 @login_required
 def follow(username):
     conn = get_db(); c = conn.cursor()
+    if users_block_each_other(c, current_user.username, username):
+        conn.close()
+        return "Following unavailable because one of these users has blocked the other.", 403
     c.execute("SELECT 1 FROM following WHERE follower=%s AND following=%s", (current_user.username, username)); exists = c.fetchone()
     if exists:
         c.execute("DELETE FROM following WHERE follower=%s AND following=%s", (current_user.username, username))
@@ -548,10 +848,13 @@ def follow(username):
     conn.commit(); conn.close(); return redirect(f'/profile/{username}')
 
 # ===== NEW: AJAX FOLLOW ROUTE FOR BUTTON ON POSTS =====
-@app.route('/follow_ajax/<username>')
+@app.route('/follow_ajax/<username>', methods=['POST'])
 @login_required
 def follow_ajax(username):
     conn = get_db(); c = conn.cursor()
+    if users_block_each_other(c, current_user.username, username):
+        conn.close()
+        return jsonify({'status': 'blocked'}), 403
     c.execute("SELECT 1 FROM following WHERE follower=%s AND following=%s", (current_user.username, username)); exists = c.fetchone()
     if exists:
         c.execute("DELETE FROM following WHERE follower=%s AND following=%s", (current_user.username, username))
@@ -581,7 +884,7 @@ def upload():
 
         try:
             ext = file.filename.rsplit('.', 1)[1].lower()
-            resource_type = "video" if ext in ['mp4', 'mov', 'avi'] else "image"
+            resource_type = "video" if ext in ['mp4', 'mov', 'avi', 'webm'] else "image"
 
             upload_result = cloudinary.uploader.upload(
                 file,
@@ -592,13 +895,30 @@ def upload():
             )
             file_url = upload_result['secure_url']
 
+            cover_file = request.files.get('cover')
+            cover_url = None
+
+            if resource_type == "video" and cover_file and cover_file.filename:
+                if cover_file.mimetype != "image/jpeg":
+                    raise ValueError("Video cover must be a JPEG image.")
+
+                cover_result = cloudinary.uploader.upload(
+                    cover_file,
+                    resource_type="image",
+                    folder="minitik_covers"
+                )
+                cover_url = cover_result['secure_url']
+
             conn = get_db(); c = conn.cursor()
-            c.execute("INSERT INTO videos (username, video, caption, timestamp, filter, type) VALUES (%s,%s,%s,%s,%s,%s)",
-                      (current_user.username, file_url, caption, time.time(), filter_choice, resource_type))
+            c.execute("INSERT INTO videos (username, video, caption, timestamp, filter, type, cover) VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                      (current_user.username, file_url, caption, time.time(), filter_choice, resource_type, cover_url))
+            video_row = c.fetchone()
+            save_video_hashtags(c, video_row["id"], caption)
             conn.commit(); conn.close()
             flash('Posted!')
             return redirect('/')
         except Exception as e:
+            print(f"MINITIK UPLOAD ERROR: {type(e).__name__}: {e}", flush=True)
             flash(f'Upload failed: {str(e)}')
 
     return render_template('upload.html', filters=FILTERS)
@@ -615,7 +935,7 @@ def story_upload():
             return render_template('story_upload.html')
         try:
             ext = file.filename.rsplit('.', 1)[1].lower() # ADDED
-            resource_type = "video" if ext in ['mp4', 'mov', 'avi'] else "image" # ADDED
+            resource_type = "video" if ext in ['mp4', 'mov', 'avi', 'webm'] else "image" # ADDED
 
             upload_result = cloudinary.uploader.upload(
                 file,
@@ -651,7 +971,7 @@ def view_story(story_id):
     return render_template('story_view.html', story=story, next_id=next_id['id'] if next_id else None, prev_id=prev_id['id'] if prev_id else None)
 
 # ===== FIXED: AJAX LIKE ROUTE =====
-@app.route('/like/<int:video_id>')
+@app.route('/like/<int:video_id>', methods=['POST'])
 @login_required
 def like(video_id):
     conn = get_db(); c = conn.cursor()
@@ -676,18 +996,82 @@ def like(video_id):
     return jsonify({'status': status, 'likes': new_count})
 # ===== END FIXED LIKE =====
 
+@app.route('/save/<int:video_id>', methods=['POST'])
+@login_required
+def save_post(video_id):
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute("SELECT 1 FROM videos WHERE id=%s", (video_id,))
+    if not c.fetchone():
+        conn.close()
+        return jsonify({'status': 'error', 'message': 'Post not found'}), 404
+
+    user_id = str(current_user.id)
+
+    c.execute("""
+        SELECT 1 FROM saved_posts
+        WHERE user_id=%s AND content_type='video' AND content_id=%s
+    """, (user_id, video_id))
+
+    if c.fetchone():
+        c.execute("""
+            DELETE FROM saved_posts
+            WHERE user_id=%s AND content_type='video' AND content_id=%s
+        """, (user_id, video_id))
+        status = 'unsaved'
+    else:
+        c.execute("""
+            INSERT INTO saved_posts (user_id, content_type, content_id)
+            VALUES (%s, 'video', %s)
+            ON CONFLICT (user_id, content_type, content_id) DO NOTHING
+        """, (user_id, video_id))
+        status = 'saved'
+
+    conn.commit()
+    conn.close()
+    return jsonify({'status': status})
+
+
 @app.route('/comment/<int:video_id>', methods=['POST'])
 @login_required
 def comment(video_id):
-    text = request.form['comment']
-    if text.strip():
-        conn = get_db(); c = conn.cursor()
-        c.execute("INSERT INTO comments (video_id, username, comment, timestamp) VALUES (%s,%s,%s,%s)",
-                  (video_id, current_user.username, text, time.time()))
-        c.execute("SELECT username FROM videos WHERE id=%s", (video_id,))
-        owner = c.fetchone()['username']
-        create_notification(owner, current_user.username, 'comment', video_id, f'{current_user.username} commented on your video')
-        conn.commit(); conn.close()
+    text = request.form.get('comment', '').strip()
+
+    if not text:
+        return jsonify({'status': 'error', 'message': 'Comment cannot be empty'}), 400
+
+    timestamp = time.time()
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute(
+        "INSERT INTO comments (video_id, username, comment, timestamp) VALUES (%s,%s,%s,%s)",
+        (video_id, current_user.username, text, timestamp)
+    )
+    c.execute("SELECT username FROM videos WHERE id=%s", (video_id,))
+    owner_row = c.fetchone()
+
+    if owner_row:
+        create_notification(
+            owner_row['username'],
+            current_user.username,
+            'comment',
+            video_id,
+            f'{current_user.username} commented on your video'
+        )
+
+    conn.commit()
+    conn.close()
+
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({
+            'status': 'success',
+            'username': current_user.username,
+            'comment': text,
+            'timestamp': timestamp
+        })
+
     return redirect(request.referrer or '/')
 
 # ===== NEW: COMMENTS PAGE =====
@@ -730,6 +1114,8 @@ def dm_inbox():
         ORDER BY friend, timestamp DESC
     """, (current_user.username, current_user.username, current_user.username))
     chats = c.fetchall()
+    chats = [chat for chat in chats
+             if not users_block_each_other(c, current_user.username, chat['friend'])]
     conn.close()
     return render_template('dm_inbox.html', chats=chats)
 
@@ -748,9 +1134,26 @@ def inbox():
         ORDER BY friend, timestamp DESC
     """, (current_user.username, current_user.username, current_user.username))
     chats = c.fetchall()
+    chats = [chat for chat in chats
+             if not users_block_each_other(c, current_user.username, chat['friend'])]
 
     # GET NOTIFICATIONS
-    c.execute("SELECT * FROM notifications WHERE username=%s ORDER BY timestamp DESC LIMIT 50", (current_user.username,))
+    c.execute("""
+        SELECT n.*,
+               u.profile_pic,
+               CASE
+                   WHEN n.type = 'follow' THEN '/profile/' || n.actor
+                   WHEN n.type IN ('like', 'comment')
+                       THEN '/video/' || n.target_id::text
+                   WHEN n.type = 'message' THEN '/dm/' || n.actor
+                   ELSE '#'
+               END AS link
+        FROM notifications n
+        LEFT JOIN users u ON u.username = n.actor
+        WHERE n.username = %s
+        ORDER BY n.timestamp DESC
+        LIMIT 50
+    """, (current_user.username,))
     notifications = c.fetchall()
     c.execute("UPDATE notifications SET is_read=1 WHERE username=%s", (current_user.username,))
 
@@ -762,6 +1165,15 @@ def inbox():
 @login_required
 def dm_chat(username):
     username = clean_username(username) # FIXED
+
+    check_conn = get_db()
+    check_cursor = check_conn.cursor()
+    blocked = users_block_each_other(check_cursor, current_user.username, username)
+    check_conn.close()
+
+    if blocked:
+        return "Messaging unavailable because one of these users has blocked the other.", 403
+
     if request.method == 'POST':
         msg = request.form['message']
         if msg.strip():
@@ -802,11 +1214,34 @@ def following_list(): # FIXED: Function name was 'following'
 @login_required
 def notifications():
     conn = get_db(); c = conn.cursor()
-    c.execute("SELECT * FROM notifications WHERE username=%s ORDER BY timestamp DESC LIMIT 50", (current_user.username,))
+    c.execute("""
+        SELECT n.*,
+               u.profile_pic,
+               CASE
+                   WHEN n.type = 'follow' THEN '/profile/' || n.actor
+                   WHEN n.type IN ('like', 'comment')
+                       THEN '/video/' || n.target_id::text
+                   WHEN n.type = 'message' THEN '/dm/' || n.actor
+                   ELSE '#'
+               END AS link
+        FROM notifications n
+        LEFT JOIN users u ON u.username = n.actor
+        WHERE n.username = %s
+        ORDER BY n.timestamp DESC
+        LIMIT 50
+    """, (current_user.username,))
     notifs = c.fetchall()
+    conn.close()
+    return render_template('notifications.html', notifications=notifs, tab='notif') # ADDED tab
+
+
+@app.route('/notifications/mark-read', methods=['POST'])
+@login_required
+def mark_notifications_read():
+    conn = get_db(); c = conn.cursor()
     c.execute("UPDATE notifications SET is_read=1 WHERE username=%s", (current_user.username,))
     conn.commit(); conn.close()
-    return render_template('notifications.html', notifications=notifs, tab='notif') # ADDED tab
+    return redirect('/notifications')
 
 @app.route('/admin')
 @login_required
@@ -823,7 +1258,7 @@ def admin():
     conn.close()
     return render_template('admin.html', users=users, videos=videos, tickets=tickets)
 
-@app.route('/admin/ban/<username>')
+@app.route('/admin/ban/<username>', methods=['POST'])
 @login_required
 def ban_user(username):
     if not current_user.is_admin: return "Access Denied", 403
@@ -832,7 +1267,7 @@ def ban_user(username):
     conn.commit(); conn.close()
     return redirect('/admin')
 
-@app.route('/admin/verify/<username>')
+@app.route('/admin/verify/<username>', methods=['POST'])
 @login_required
 def verify_user(username):
     if not current_user.is_admin: return "Access Denied", 403
@@ -845,7 +1280,7 @@ def verify_user(username):
     flash(f'{"Verified" if new_status else "Unverified"} {username}')
     return redirect('/admin')
 
-@app.route('/admin/delete_video/<int:video_id>')
+@app.route('/admin/delete_video/<int:video_id>', methods=['POST'])
 @login_required
 def delete_video(video_id):
     if not current_user.is_admin: return "Access Denied", 403
@@ -875,6 +1310,9 @@ def dm_send(username):
     msg = request.form.get('message', '')
     if msg.strip():
         conn = get_db(); c = conn.cursor()
+        if users_block_each_other(c, current_user.username, username):
+            conn.close()
+            return jsonify({'status': 'blocked'}), 403
         c.execute("INSERT INTO messages (sender, receiver, message, timestamp) VALUES (%s,%s,%s,%s)",
                   (current_user.username, username, msg, time.time()))
         create_notification(username, current_user.username, 'message', 0, f'{current_user.username} sent you a message')
@@ -888,6 +1326,9 @@ def dm_get(username):
     username = clean_username(username)
     last_id = request.args.get('last_id', 0, type=int)
     conn = get_db(); c = conn.cursor()
+    if users_block_each_other(c, current_user.username, username):
+        conn.close()
+        return jsonify({'status': 'blocked', 'messages': []}), 403
     c.execute("SELECT * FROM messages WHERE ((sender=%s AND receiver=%s) OR (sender=%s AND receiver=%s)) AND id > %s ORDER BY timestamp",
               (current_user.username, username, username, current_user.username, last_id))
     messages = c.fetchall()
@@ -929,22 +1370,55 @@ def api_feed():
             (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
             FROM videos v JOIN users u ON v.username=u.username
             WHERE v.username IN (SELECT following FROM following WHERE follower=%s) AND v.id > %s
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+
             ORDER BY timestamp DESC LIMIT 10
-        """, (current_user.username, last_id))
+        """, (current_user.username, last_id, str(current_user.id), str(current_user.id)))
     elif tab == 'trending':
         c.execute("""
             SELECT v.*, u.profile_pic, u.verified,
             (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
             FROM videos v JOIN users u ON v.username=u.username WHERE v.id > %s
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+
             ORDER BY likes DESC LIMIT 10
-        """, (last_id,))
+        """, (last_id, str(current_user.id), str(current_user.id)))
     else: # foryou
         c.execute("""
             SELECT v.*, u.profile_pic, u.verified,
             (SELECT COUNT(*) FROM comments WHERE video_id=v.id) as comment_count
             FROM videos v JOIN users u ON v.username=u.username WHERE v.id > %s
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocked_id
+            WHERE b.blocker_id=%s AND bu.username=v.username
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            JOIN users bu ON bu.id=b.blocker_id
+            WHERE b.blocked_id=%s AND bu.username=v.username
+        )
+
             ORDER BY timestamp DESC LIMIT 10
-        """, (last_id,))
+        """, (last_id, str(current_user.id), str(current_user.id)))
     videos = c.fetchall()
     conn.close()
     return jsonify(videos)

@@ -25,12 +25,14 @@ a.btn.blue { background:#00f5d4; color:#000; }
 <td>{{'Yes' if u.verified else 'No'}}</td>
 <td>{{'Yes' if u.banned else 'No'}}</td>
 <td>
-  <a class="btn blue" href="/admin/verify/{{u.username}}">
-    {{'Unverify' if u.verified else 'Verify'}}
-  </a>
-  <a class="btn" href="/admin/ban/{{u.username}}">
-    {{'Unban' if u.banned else 'Ban'}}
-  </a>
+  <form method="POST" action="/admin/verify/{{u.username}}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn blue" type="submit">{{'Unverify' if u.verified else 'Verify'}}</button>
+  </form>
+  <form method="POST" action="/admin/ban/{{u.username}}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">{{'Unban' if u.banned else 'Ban'}}</button>
+  </form>
 </td>
 </tr>
 {% endfor %}
@@ -45,7 +47,12 @@ a.btn.blue { background:#00f5d4; color:#000; }
 <td>@{{v.username}}</td>
 <td>{{v.caption[:50]}}</td>
 <td>{{v.likes}}</td>
-<td><a class="btn" href="/admin/delete_video/{{v.id}}">Delete</a></td>
+<td>
+<form method="POST" action="/admin/delete_video/{{v.id}}" style="display:inline">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="btn" type="submit">Delete</button>
+</form>
+</td>
 </tr>
 {% endfor %}
 </table>

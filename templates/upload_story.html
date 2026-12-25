@@ -22,6 +22,7 @@ input[type=file]{padding:12px;width:90%;background:#222;color:white;border-radiu
         {% endwith %}
 
         <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="file" name="story" id="storyInput" accept="video/*,image/*" required onchange="previewFile()">
 
             <img id="imgPreview" class="preview">

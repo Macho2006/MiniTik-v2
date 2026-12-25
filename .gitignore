@@ -8,3 +8,17 @@ static/stories/
 main_backup.py
 main_before_*.py
 *.log
+
+# Local database backups and migration files
+minitik_*.dump
+nova_tables.sql
+
+# Local environment and temporary backups
+.env.*
+*.env
+*.tmp
+*.bak
+*.before_*
+*_before_*
+
+.minitik_env

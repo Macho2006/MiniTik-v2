@@ -23,6 +23,7 @@ label{font-size:14px; color:#aaa; display:block; text-align:left; margin-left:5%
 
         <!-- FORM 1: UPLOAD PFP -->
         <form method="POST" enctype="multipart/form-data" action="/settings">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Change Profile Picture</label>
             <input type="file" name="profile_pic" accept="image/*" required>
             <button type="submit" name="action" value="upload_pfp">Upload PFP</button>
@@ -32,6 +33,7 @@ label{font-size:14px; color:#aaa; display:block; text-align:left; margin-left:5%
 
         <!-- FORM 2: UPDATE USERNAME + BIO -->
         <form method="POST" action="/settings">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Username</label>
             <input name="username" value="{{ current_user.username }}" required>
             
@@ -39,6 +41,15 @@ label{font-size:14px; color:#aaa; display:block; text-align:left; margin-left:5%
             <textarea name="bio" placeholder="Write bio..." rows="3">{{ current_user.bio }}</textarea>
             
             <button type="submit" name="action" value="update_info">Save Changes</button>
+        </form>
+
+        <div class="divider"></div>
+
+        <!-- ACCOUNT SECTION -->
+        <h3 style="color:#ff0050">Account</h3>
+        <form method="POST" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" style="background:#333">Logout</button>
         </form>
 
         <a href="/">← Back to Home</a>

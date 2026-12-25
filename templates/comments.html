@@ -1,30 +1,97 @@
 {% extends "base.html" %}
 {% block content %}
 <div style="max-width:600px;margin:0 auto;padding:20px">
-    <h2>Comments</h2>
+    <h2>Comments <span id="comment-count">{{ comments|length }}</span></h2>
 
-    <!-- VIDEO PREVIEW -->
     {% if video['type'] == 'image' %}
         <img src="{{video['video']}}" style="width:100%;border-radius:10px">
     {% else %}
-        <video src="{{video['video']}}" controls style="width:100%;border-radius:10px"></video>
+        <video src="{{video['video']}}" poster="{{video['cover'] or ''}}" controls playsinline preload="metadata" style="width:100%;border-radius:10px"></video>
     {% endif %}
+
     <p><b>@{{video['username']}}</b>: {{video['caption']}}</p>
 
-    <!-- COMMENT FORM - uses your existing /comment route -->
-    <form method="POST" action="/comment/{{video['id']}}" style="margin:20px 0;display:flex;gap:10px">
-        <input name="comment" placeholder="Add comment..." required style="flex:1">
-        <button type="submit">Post</button>
+    <form id="comment-form" method="POST"
+          action="/comment/{{video['id']}}"
+          style="margin:20px 0;display:flex;gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="comment" id="comment-input"
+               placeholder="Add comment..." required style="flex:1">
+        <button type="submit" id="comment-submit">Post</button>
     </form>
 
-    <!-- COMMENTS LIST -->
-    {% for c in comments %}
-    <div style="background:#111;padding:10px;margin:10px 0;border-radius:8px">
-        <b>@{{c['username']}}</b> <span style="color:#888;font-size:12px">{{c['timestamp']|datetimeformat}}</span>
-        <p>{{c['comment']}}</p>
+    <p id="comment-status" role="status" style="color:#aaa"></p>
+
+    <div id="comments-list">
+        {% for c in comments %}
+        <div style="background:#111;padding:10px;margin:10px 0;border-radius:8px">
+            <b>@{{c['username']}}</b>
+            <span style="color:#888;font-size:12px">{{c['timestamp']|datetimeformat}}</span>
+            <p>{{c['comment']}}</p>
+        </div>
+        {% else %}
+        <p id="no-comments" style="color:#888">No comments yet. Be first!</p>
+        {% endfor %}
     </div>
-    {% else %}
-    <p style="color:#888">No comments yet. Be first!</p>
-    {% endfor %}
 </div>
+
+<script>
+document.getElementById('comment-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const form = this;
+    const input = document.getElementById('comment-input');
+    const button = document.getElementById('comment-submit');
+    const status = document.getElementById('comment-status');
+    const list = document.getElementById('comments-list');
+    const count = document.getElementById('comment-count');
+
+    const text = input.value.trim();
+    if (!text) return;
+
+    button.disabled = true;
+    status.textContent = 'Posting...';
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== 'success') {
+            throw new Error(data.message || 'Could not post comment.');
+        }
+
+        const empty = document.getElementById('no-comments');
+        if (empty) empty.remove();
+
+        const item = document.createElement('div');
+        item.style.cssText = 'background:#111;padding:10px;margin:10px 0;border-radius:8px';
+
+        const author = document.createElement('b');
+        author.textContent = '@' + data.username;
+
+        const time = document.createElement('span');
+        time.style.cssText = 'color:#888;font-size:12px;margin-left:8px';
+        time.textContent = new Date(data.timestamp * 1000).toLocaleString();
+
+        const message = document.createElement('p');
+        message.textContent = data.comment;
+
+        item.append(author, time, message);
+        list.prepend(item);
+
+        count.textContent = Number(count.textContent) + 1;
+        input.value = '';
+        status.textContent = 'Comment posted!';
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
 {% endblock %}

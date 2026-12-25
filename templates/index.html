@@ -2,7 +2,7 @@
 {% block content %}
 <style>
 /* NUKE ALL OLD NAVS - THIS IS THE FIX FOR GHOST TEXT */
-header, nav, .navbar, .top-nav, .header { display: none !important; }
+header, .navbar, .header, .top-nav-transparent { display: none !important; }
 
 /* === TIKTOK TOP NAV - TRANSPARENT === */
 .top-nav-transparent {
@@ -41,32 +41,51 @@ header, nav, .navbar, .top-nav, .header { display: none !important; }
 }
 
 /* === VIDEO FEED === */
-.video-feed { 
-    height: 100vh; 
-    overflow-y: scroll; 
-    scroll-snap-type: y mandatory; 
+.video-feed {
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: contain;
     background: #000;
-    padding-bottom: 80px;
+    padding-bottom: 0;
 }
-.video-item { 
-    height: 100vh; 
-    scroll-snap-align: start; 
-    position: relative; 
-    background:#000; 
-    display:flex; 
-    align-items:center; 
-    justify-content:center 
+.video-item {
+    height: 100dvh;
+    min-height: 100dvh;
+    scroll-snap-align: start;
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* FIXED: 9:16 TIKTOK CROP */
 .video-container {
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     background: #000;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+}
+
+
+.sound-toggle {
+    position: absolute;
+    top: calc(65px + env(safe-area-inset-top));
+    right: 15px;
+    z-index: 12;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.65);
+    color: white;
+    border: 1px solid rgba(255,255,255,.35);
+    font-size: 19px;
+    cursor: pointer;
 }
 
 .post-video {
@@ -85,53 +104,170 @@ header, nav, .navbar, .top-nav, .header { display: none !important; }
     background: #000;
 }
 
-/* === SIDE ACTIONS - ONLY 1 INSTANCE NOW === */
-.side-actions { 
-    position: absolute; 
+
+/* ===== MINITIK PROFESSIONAL ACTION BUTTONS ===== */
+.side-actions {
+    position: absolute;
     right: 12px;
     bottom: calc(100px + env(safe-area-inset-bottom));
-    display: flex; 
-    flex-direction: column; 
-    gap: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 21px;
     z-index: 10;
     align-items: center;
 }
-.action-btn { 
-    text-align: center; 
-    font-size:14px;
-    color:#fff; 
-    cursor:pointer;
-    font-weight: 700;
-    text-shadow: 0 0 4px rgba(0,0,0,0.9);
+
+.action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 52px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
     text-decoration: none;
-    transition: transform 0.1s ease;
-}
-.action-btn:active { transform: scale(0.9); }
-
-.action-btn img { 
-    width: 54px;
-    height: 54px;
-    border-radius: 50%; 
-    border: 2.5px solid #fff;
-    object-fit:cover 
+    cursor: pointer;
+    text-shadow: 0 1px 5px rgba(0,0,0,.8);
+    transition: transform .2s ease;
 }
 
-.follow-btn-side{
-    background:#ff0050;color:#fff;border:none;padding:4px 10px;
-    border-radius:20px;font-size:11px;font-weight:bold;margin-top:5px;
-    cursor:pointer;display:block;width:66px
+.action-btn:active {
+    transform: scale(.88);
 }
-.follow-btn-side.following{background:#555}
-.follow-btn-info{
-    background:#ff0050;color:#fff;border:none;padding:4px 10px;
-    border-radius:20px;font-size:11px;font-weight:bold;margin-left:10px;
-    cursor:pointer
-}
-.follow-btn-info.following{background:#555}
 
-/* LIKE BUTTON WHITE TO RED */
-.like-btn{color:#fff;font-size:28px;text-decoration:none; transition: all 0.2s ease}
-.like-btn.liked{color:#ff0050; transform: scale(1.2);}
+/* Professional SVG action icons */
+.action-icon {
+    width: 49px;
+    height: 49px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(15, 15, 15, .58);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: 0 5px 18px rgba(0,0,0,.28);
+    backdrop-filter: blur(12px);
+}
+
+.action-icon svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.action-count,
+.action-label {
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.like-btn {
+    font-size: 12px;
+}
+
+.like-btn .action-icon {
+    color: #fff;
+}
+
+.like-btn.liked .action-icon {
+    color: #ff326b;
+}
+
+.like-btn.liked .action-icon svg {
+    fill: #ff326b;
+    stroke: #ff326b;
+}
+
+.share-btn {
+    cursor: pointer;
+}
+
+.save-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+}
+
+.save-btn .action-icon {
+    color: #fff;
+}
+
+.save-btn.saved .action-icon {
+    color: #ffd54a;
+}
+
+.save-btn.saved .action-icon svg {
+    fill: #ffd54a;
+    stroke: #ffd54a;
+}
+
+
+
+.action-btn img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    object-fit: cover;
+    box-shadow: 0 3px 14px rgba(0,0,0,.4);
+}
+
+.action-btn:not(:first-child) {
+    line-height: 1.2;
+}
+
+.like-btn {
+    color: #fff;
+    font-size: 29px;
+    text-decoration: none;
+    transition: transform .2s ease, color .2s ease;
+}
+
+.like-btn.liked {
+    color: #ff326b;
+    transform: scale(1.18);
+    text-shadow: 0 0 14px rgba(255,50,107,.6);
+}
+
+.follow-btn-side,
+.follow-btn-info {
+    background: linear-gradient(135deg,#ff326b,#ff0050);
+    color: white;
+    border: 0;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(255,0,80,.25);
+}
+
+.follow-btn-side {
+    display: block;
+    width: 68px;
+    margin-top: 5px;
+}
+
+.follow-btn-side.following,
+.follow-btn-info.following {
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.35);
+}
+
+.action-btn:focus-visible,
+.follow-btn-side:focus-visible,
+.follow-btn-info:focus-visible {
+    outline: 2px solid #00f2ea;
+    outline-offset: 4px;
+}
 
 .new-videos-banner{display:none;background:#ff0050;color:#fff;text-align:center;padding:12px;font-weight:600;position:fixed;top:calc(50px + env(safe-area-inset-top));left:0;right:0;z-index:999;cursor:pointer}
 
@@ -148,49 +284,21 @@ header, nav, .navbar, .top-nav, .header { display: none !important; }
 
 body { padding-bottom: 0 !important; margin:0; background:#000 }
 
-/* FIXED: Account for bottom nav so video isn't covered */
+/* Mobile feed: reserve space for MiniTik bottom navigation */
 @media (max-width: 600px) {
+    .video-feed {
+        height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+        padding-bottom: 0;
+    }
+
+    .video-item,
     .video-container {
-        height: calc(100vh - 56px); /* minus bottom nav */
+        height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+        min-height: calc(100dvh - 65px - env(safe-area-inset-bottom));
     }
 }
 
-/* === TIKTOK BOTTOM NAV === */
-.tiktok-bottom-nav {
-    position: fixed; 
-    bottom: 0; 
-    left: 0;
-    width: 100%; 
-    display: flex; 
-    justify-content: space-around; 
-    align-items: center;
-    background: rgba(0,0,0,0.95); 
-    backdrop-filter: blur(10px);
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-    z-index: 1000;
-    border-top: 1px solid rgba(255,255,255,0.1);
-}
-.tiktok-bottom-nav a { 
-    color: rgba(255,255,255,0.6); 
-    text-align: center; 
-    font-size: 22px; 
-    text-decoration: none; 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-}
-.tiktok-bottom-nav a span { font-size: 10px; font-weight: 600; }
-.tiktok-bottom-nav a.active { color: white; }
-.tiktok-bottom-nav .plus-btn { 
-    font-size: 28px; 
-    font-weight: 900;
-    background: white; 
-    color: black; 
-    border-radius: 8px; 
-    padding: 2px 14px; 
-    line-height: 1;
-}
+/* Shared bottom navigation is provided by base.html. */
 </style>
 
 <!-- === TRANSPARENT TOP NAV === -->
@@ -211,7 +319,10 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
             {% if video['type'] == 'image' %}
                 <img src="{{ video['video'] }}" class="post-media">
             {% else %}
-                <video src="{{ video['video'] }}" autoplay loop muted playsinline class="post-video" preload="metadata"></video>
+                <video src="{{ video['video'] }}" poster="{{ video['cover'] or '' }}" autoplay loop muted playsinline class="post-video" preload="metadata"></video>
+                <button type="button" class="sound-toggle"
+                aria-label="Turn sound on"
+                onclick="toggleSound(this)">🔇</button>
             {% endif %}
         </div>
 
@@ -221,33 +332,72 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
                 <a href="/profile/{{ video['username'] }}">
                     <img src="{{ video['profile_pic']|default('https://i.imgur.com/8Km9tLL.png') }}">
                 </a>
-                {% if video['username'] != current_user %}
-                <button class="follow-btn-side {{ 'following' if video['username'] in following else '' }}" 
+                {% if video['username'] != current_user.username %}
+                <button class="follow-btn-side {{ 'following' if video['username'] in following else '' }}"
                         onclick="toggleFollow('{{video['username']}}', this)">
                     {{ 'Following' if video['username'] in following else 'Follow' }}
                 </button>
                 {% endif %}
             </div>
-            <a href="#" class="action-btn like-btn {{ 'liked' if video['id'] in liked_video_ids else '' }}" data-id="{{video['id']}}">
-                ❤️<br>{{ video['likes'] }}
-            </a>
-            <a href="/comments_page/{{ video['id'] }}" class="action-btn">
-                💬<br>{{ video['comment_count']|default(0) }}
-            </a>
-            <div class="action-btn" onclick="copyLink('{{video['id']}}')">📤<br>Share</div>
-        </div>
 
-        <div class="video-info">
+            <a href="#" class="action-btn like-btn {{ 'liked' if video['id'] in liked_video_ids else '' }}" data-id="{{video['id']}}" aria-label="Like">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
+                    </svg>
+                </span>
+                <span class="action-count">{{ video['likes'] }}</span>
+            </a>
+
+            <a href="/comments_page/{{ video['id'] }}" class="action-btn" aria-label="Comments">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>
+                    </svg>
+                </span>
+                <span class="action-count">{{ video['comment_count']|default(0) }}</span>
+            </a>
+
+            <button type="button"
+                    class="action-btn save-btn {{ 'saved' if video['id'] in saved_video_ids else '' }}"
+                    data-id="{{ video['id'] }}"
+                    onpointerdown="startSavePress(this)"
+                    onpointerup="cancelSavePress()"
+                    onpointerleave="cancelSavePress()"
+                    onpointercancel="cancelSavePress()"
+                    onclick="handleSaveClick(this)"
+                    oncontextmenu="return false"
+                    aria-label="Save post">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 3.75h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.75a1 1 0 0 1 1-1Z"/>
+                    </svg>
+                </span>
+                <span class="action-label">{{ 'Saved' if video['id'] in saved_video_ids else 'Save' }}</span>
+            </button>
+
+            <div class="action-btn share-btn" onclick="copyLink('{{video['id']}}')">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"/>
+                        <circle cx="6" cy="12" r="3"/>
+                        <circle cx="18" cy="19" r="3"/>
+                        <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/>
+                    </svg>
+                </span>
+                <span class="action-label">Share</span>
+            </div>
+        </div><div class="video-info">
             <div class="user-row">
                 <p><b><a href="/profile/{{ video['username'] }}" style="color:#fff">@{{ video['username'] }}</a></b></p>
-                {% if video['username'] != current_user %}
+                {% if video['username'] != current_user.username %}
                 <button class="follow-btn-info {{ 'following' if video['username'] in following else '' }}" 
                         onclick="toggleFollow('{{video['username']}}', this)">
                     {{ 'Following' if video['username'] in following else 'Follow' }}
                 </button>
                 {% endif %}
             </div>
-            <p>{{ video['caption'] }}</p>
+            <p>{{ video['caption'] | hashtag_links }}</p>
         </div>
     </div>
     {% endfor %}
@@ -258,24 +408,7 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
 {% endif %}
 </div>
 
-<!-- === TIKTOK BOTTOM NAV === -->
-<div class="tiktok-bottom-nav">
-    <a href="/" class="{{ 'active' if request.path == '/' or 'foryou' in request.path else '' }}">
-        🏠<span>Home</span>
-    </a>
-    <a href="/search">
-        🔍<span>Discover</span>
-    </a>
-    <a href="/upload" class="plus-btn">
-        +
-    </a>
-    <a href="/inbox">
-        📥<span>Inbox</span>
-    </a>
-    <a href="/profile/{{ current_user }}">
-        👤<span>Me</span>
-    </a>
-</div>
+
 
 <script>
 const currentTab = window.location.pathname.includes('following') ? 'following' : 
@@ -284,51 +417,185 @@ const currentTab = window.location.pathname.includes('following') ? 'following' 
 let lastId = Math.max(0, ...Array.from(document.querySelectorAll('.video-item')).map(v=>parseInt(v.dataset.id)||0));
 let newVideosBuffer = [];
 
+
 async function toggleFollow(username, btn){
-    const res = await fetch(`/follow_ajax/${username}`);
-    const data = await res.json();
-    document.querySelectorAll(`button[onclick*="${username}"]`).forEach(b=>{
-        if(data.status == 'followed'){
-            b.innerText = 'Following';
-            b.classList.add('following');
-        } else {
-            b.innerText = 'Follow';
-            b.classList.remove('following');
-        }
+    const buttons = [...document.querySelectorAll('button[onclick*="' + username + '"]')];
+    const wasFollowing = btn.classList.contains('following');
+    const newStatus = !wasFollowing;
+
+    buttons.forEach(b => {
+        b.innerText = newStatus ? 'Following' : 'Follow';
+        b.classList.toggle('following', newStatus);
+        b.disabled = true;
     });
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const res = await fetch(`/follow_ajax/${encodeURIComponent(username)}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken}
+        });
+        if (!res.ok) throw new Error('Follow request failed');
+        const data = await res.json();
+        const confirmed = data.status === 'followed';
+
+        buttons.forEach(b => {
+            b.innerText = confirmed ? 'Following' : 'Follow';
+            b.classList.toggle('following', confirmed);
+        });
+    } catch (e) {
+        buttons.forEach(b => {
+            b.innerText = wasFollowing ? 'Following' : 'Follow';
+            b.classList.toggle('following', wasFollowing);
+        });
+    } finally {
+        buttons.forEach(b => b.disabled = false);
+    }
 }
 
-document.querySelectorAll('.like-btn').forEach(btn=>{
-    btn.onclick = async (e)=>{
-        e.preventDefault();
-        const videoId = btn.dataset.id;
-        const res = await fetch(`/like/${videoId}`);
-        const data = await res.json();
-        if(data.status == 'liked'){
-            btn.classList.add('liked');
-        } else {
-            btn.classList.remove('liked');
-        }
-        btn.innerHTML = `❤️<br>${data.likes}`;
+let savePressTimer = null;
+
+function startSavePress(btn) {
+    if (btn.dataset.pending === '1') return;
+
+    btn.dataset.longPressed = '0';
+
+    clearTimeout(savePressTimer);
+    savePressTimer = setTimeout(() => {
+        btn.dataset.longPressed = '1';
+        window.location.href = '/saved';
+    }, 600);
+}
+
+function cancelSavePress() {
+    clearTimeout(savePressTimer);
+}
+
+function handleSaveClick(btn) {
+    if (btn.dataset.longPressed === '1') {
+        delete btn.dataset.longPressed;
+        return;
     }
-})
+
+    toggleSave(btn);
+}
+
+async function toggleSave(btn) {
+    if (btn.dataset.pending === '1') return;
+
+    const videoId = btn.dataset.id;
+    const wasSaved = btn.classList.contains('saved');
+    const label = btn.querySelector('.action-label');
+
+    btn.dataset.pending = '1';
+
+    // Update immediately for a responsive interface
+    btn.classList.toggle('saved', !wasSaved);
+    if (label) label.textContent = wasSaved ? 'Save' : 'Saved';
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const res = await fetch(`/save/${videoId}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken}
+        });
+
+        if (!res.ok) throw new Error('Save request failed');
+
+        const data = await res.json();
+        const confirmed = data.status === 'saved';
+
+        btn.classList.toggle('saved', confirmed);
+        if (label) label.textContent = confirmed ? 'Saved' : 'Save';
+    } catch (e) {
+        btn.classList.toggle('saved', wasSaved);
+        if (label) label.textContent = wasSaved ? 'Saved' : 'Save';
+    } finally {
+        delete btn.dataset.pending;
+    }
+}
+
+document.querySelectorAll('.like-btn').forEach(btn => {
+    btn.onclick = async (e) => {
+        e.preventDefault();
+        if (btn.dataset.pending === '1') return;
+
+        const videoId = btn.dataset.id;
+        const wasLiked = btn.classList.contains('liked');
+        const count = btn.querySelector('.action-count');
+        const oldCount = parseInt(count?.textContent || '0', 10);
+        const newLiked = !wasLiked;
+
+        btn.dataset.pending = '1';
+        btn.classList.toggle('liked', newLiked);
+        if (count) count.textContent = Math.max(0, oldCount + (newLiked ? 1 : -1));
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            const res = await fetch(`/like/${videoId}`, {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrfToken}
+            });
+            if (!res.ok) throw new Error('Like request failed');
+
+            const data = await res.json();
+            btn.classList.toggle('liked', data.status === 'liked');
+            if (count) count.textContent = data.likes;
+        } catch (e) {
+            btn.classList.toggle('liked', wasLiked);
+            if (count) count.textContent = oldCount;
+        } finally {
+            delete btn.dataset.pending;
+        }
+    };
+});
 
 const videos = document.querySelectorAll('.video-item video');
+
 const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    const video = entry.target;
-    if(entry.isIntersecting){ 
-        document.querySelectorAll('.video-item video').forEach(v => {if(v!=video){v.pause(); v.muted = true}});
-        video.play().catch(()=>{});
-        video.muted = false;
-    } else {
-        video.pause();
-        video.currentTime = 0;
-        video.muted = true;
-    }
-  })
-}, {threshold: 0.8});
-videos.forEach(v => observer.observe(v));
+    entries.forEach(entry => {
+        const video = entry.target;
+        const button = video.closest('.video-container')?.querySelector('.sound-toggle');
+
+        if (entry.isIntersecting) {
+            videos.forEach(other => {
+                if (other !== video) {
+                    other.pause();
+                    other.muted = true;
+                    const b = other.closest('.video-container')?.querySelector('.sound-toggle');
+                    if (b) {
+                        b.textContent = '🔇';
+                        b.setAttribute('aria-label', 'Turn sound on');
+                    }
+                }
+            });
+            video.play().catch(() => {});
+        } else {
+            video.pause();
+            video.currentTime = 0;
+            video.muted = true;
+            if (button) {
+                button.textContent = '🔇';
+                button.setAttribute('aria-label', 'Turn sound on');
+            }
+        }
+    });
+}, {threshold: 0.65});
+
+videos.forEach(video => {
+    video.muted = true;
+    observer.observe(video);
+});
+
+function toggleSound(button) {
+    const video = button.closest('.video-container')?.querySelector('video');
+    if (!video) return;
+
+    video.muted = !video.muted;
+    button.textContent = video.muted ? '🔇' : '🔊';
+    button.setAttribute('aria-label',
+        video.muted ? 'Turn sound on' : 'Turn sound off');
+}
 
 setInterval(async () => {
     try{
@@ -345,9 +612,22 @@ setInterval(async () => {
 
 document.getElementById('new-banner').onclick = () => { location.reload(); }
 
-function copyLink(videoId) { 
-    navigator.clipboard.writeText(window.location.origin + '/video/' + videoId); 
-    alert('Link copied!'); 
+async function copyLink(videoId) {
+    const link = window.location.origin + '/video/' + videoId;
+
+    try {
+        await navigator.clipboard.writeText(link);
+        const button = document.querySelector(`.share-btn[onclick*="${videoId}"]`);
+        const label = button?.querySelector('.action-label');
+
+        if (label) {
+            const previous = label.textContent;
+            label.textContent = 'Copied!';
+            setTimeout(() => label.textContent = previous, 1200);
+        }
+    } catch (e) {
+        prompt('Copy this video link:', link);
+    }
 }
 </script>
 {% endblock %}

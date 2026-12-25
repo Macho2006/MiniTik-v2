@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.saved-page {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+    color: white;
+}
+
+.saved-heading {
+    text-align: center;
+    color: #ff326b;
+    margin-bottom: 25px;
+}
+
+.saved-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.saved-card {
+    background: #151515;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.saved-media {
+    width: 100%;
+    aspect-ratio: 9 / 12;
+    object-fit: cover;
+    display: block;
+    background: #000;
+}
+
+.saved-details {
+    padding: 12px;
+}
+
+.saved-details a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.saved-caption {
+    color: #bbb;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+.unsave-button {
+    margin-top: 10px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 20px;
+    background: #ff326b;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.saved-empty {
+    text-align: center;
+    color: #999;
+    padding: 60px 15px;
+}
+
+@media(max-width: 600px) {
+    .saved-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+</style>
+
+<div class="saved-page">
+    <h2 class="saved-heading">🔖 Saved Posts</h2>
+
+    {% if videos %}
+    <div class="saved-grid">
+        {% for video in videos %}
+        <div class="saved-card" data-id="{{ video['id'] }}">
+
+            {% if video['type'] == 'image' %}
+                <img src="{{ video['video'] }}" class="saved-media" loading="lazy">
+            {% else %}
+                <video src="{{ video['video'] }}"
+                       poster="{{ video['cover'] or '' }}"
+                       class="saved-media"
+                       controls
+                       playsinline
+                       preload="metadata"></video>
+            {% endif %}
+
+            <div class="saved-details">
+                <a href="/profile/{{ video['username'] }}">
+                    @{{ video['username'] }}
+                </a>
+
+                <div class="saved-caption">
+                    {{ video['caption'] or '' }}
+                </div>
+
+                <button type="button"
+                        class="unsave-button"
+                        data-id="{{ video['id'] }}"
+                        onclick="unsavePost(this)">
+                    Unsave
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="saved-empty">
+        <h3>No saved posts yet</h3>
+        <p>Posts you bookmark will appear here.</p>
+        <a href="/foryou" style="color:#ff326b">Explore posts</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+async function unsavePost(btn) {
+    if (btn.dataset.pending === '1') return;
+
+    const card = btn.closest('.saved-card');
+    const videoId = btn.dataset.id;
+
+    btn.dataset.pending = '1';
+    btn.disabled = true;
+    btn.textContent = 'Removing...';
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+        const response = await fetch(`/save/${videoId}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken}
+        });
+
+        if (!response.ok) throw new Error('Request failed');
+
+        const data = await response.json();
+
+        if (data.status !== 'unsaved') throw new Error('Unexpected response');
+
+        card.remove();
+
+        if (!document.querySelector('.saved-card')) {
+            location.reload();
+        }
+    } catch (error) {
+        btn.disabled = false;
+        btn.textContent = 'Unsave';
+        delete btn.dataset.pending;
+    }
+}
+</script>
+{% endblock %}

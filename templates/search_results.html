@@ -73,7 +73,7 @@
             {% if video['type'] == 'image' %}
                 <img src="{{ video['video'] }}">
             {% else %}
-                <video controls src="{{ video['video'] }}"></video>
+                <video controls playsinline preload="metadata" poster="{{ video['cover'] or '' }}" src="{{ video['video'] }}"></video>
             {% endif %}
 
             <div class="actions">

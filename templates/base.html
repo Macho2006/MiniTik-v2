@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#ff0050">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/static/sw.js');}</script>
     <style>
         * { box-sizing: border-box; }
@@ -121,6 +122,119 @@
             padding: 0 !important; 
         }
 
+
+        /* ===== MINITIK MODERN INTERFACE ===== */
+
+        body {
+            background: #050505;
+            color: #f8f8f8;
+        }
+
+        .top-nav {
+            padding: 15px 12px;
+            background: linear-gradient(to bottom, #050505 65%, transparent);
+        }
+
+        .top-tabs {
+            gap: 25px;
+            font-size: 16px;
+            letter-spacing: .2px;
+        }
+
+        .top-tabs a {
+            opacity: .55;
+            transition: .2s;
+        }
+
+        .top-tabs a.active {
+            opacity: 1;
+            border-bottom: 3px solid #00f2ea;
+            padding-bottom: 7px;
+        }
+
+        .search-icon {
+            right: 16px;
+            top: 13px;
+            font-size: 21px;
+        }
+
+        .admin-shortcut {
+            position: absolute;
+            right: 52px;
+            top: 14px;
+            color: #00f2ea;
+            font-size: 20px;
+        }
+
+        .bottom-nav {
+            height: calc(65px + env(safe-area-inset-bottom));
+            padding: 7px 3px env(safe-area-inset-bottom);
+            background: rgba(8,8,8,.97);
+            border-top: 1px solid #242424;
+            backdrop-filter: blur(18px);
+        }
+
+        .bottom-nav a {
+            color: #888;
+            font-size: 10px;
+            font-weight: 600;
+            transition: color .2s;
+        }
+
+        .bottom-nav a.active {
+            color: #fff;
+        }
+
+        .nav-icon {
+            font-size: 21px;
+            margin-bottom: 4px;
+        }
+
+        .bottom-nav .plus-btn {
+            width: 45px;
+            height: 30px;
+            border-radius: 9px;
+            background: linear-gradient(90deg,#ff0050 0%,#fff 50%,#00f2ea 100%);
+            color: #080808;
+            font-size: 25px;
+            box-shadow: 0 0 12px rgba(0,242,234,.15);
+        }
+
+        .content {
+            padding-bottom: calc(95px + env(safe-area-inset-bottom));
+        }
+
+        .flash {
+            background: #102b2a;
+            color: #00f2ea;
+            border: 1px solid #174d49;
+            border-radius: 10px;
+        }
+
+        input, textarea, select {
+            border: 1px solid #303030;
+            border-radius: 9px;
+        }
+
+        button {
+            border-radius: 9px;
+        }
+
+        nav {
+            background: #101010;
+            padding: 15px;
+            border-bottom: 1px solid #252525;
+        }
+
+        nav a {
+            margin-right: 15px;
+            font-weight: 600;
+        }
+
+        nav a:hover {
+            color: #00f2ea;
+        }
+
         @media (min-width: 769px) { 
           .top-nav, .bottom-nav { display: none; } 
           nav { display:block !important }
@@ -142,6 +256,9 @@
             <a href="/trending" class="{{ 'active' if tab=='trending' else '' }}">Trending</a>
             <a href="/" class="{{ 'active' if tab=='foryou' else '' }}">For You</a>
         </div>
+        {% if current_user.is_authenticated %}
+        <a href="/settings" class="admin-shortcut" title="Settings">⚙️</a>
+        {% endif %}
         <a href="/search" class="search-icon">🔍</a>
     </div>
 
@@ -151,6 +268,7 @@
     <a href="/upload">Upload</a>
     <a href="/trending">Trending</a>
     <a href="/following_list">Following</a>
+    <a href="/saved">🔖 Saved</a>
     <a href="/friends">Discover</a>
     <a href="/search">Search</a>
     <a href="/inbox">Inbox</a>
@@ -166,17 +284,20 @@
     {% endif %}
 
     {% if current_user.is_admin %}<a href="/admin" style="color:#ff0050">Admin</a>{% endif %}
-    <a href="/logout">Logout</a>
 </nav>
 
 <!-- BOTTOM NAV FOR MOBILE -->
 <div class="bottom-nav">
-  <a href="/" class="{{ 'active' if tab=='foryou' or tab=='following' else '' }}"><span class="nav-icon">🏠</span>Home</a>
-  
-  <!-- CHANGED: BUY COINS FOR EVERYONE -->
-  <a href="/coins" class="{{ 'active' if tab=='coins' else '' }}"><span class="nav-icon">🪙</span>Coins</a>
-
-  <a href="/upload"><div class="plus-btn">+</div></a>
+  <a href="/" class="{{ 'active' if tab=='foryou' or tab=='following' else '' }}">
+    <span class="nav-icon">🏠</span>Home
+  </a>
+  <a href="/trending" class="{{ 'active' if tab=='trending' else '' }}">
+    <span class="nav-icon">🔎</span>Discover
+  </a>
+  <a href="/upload" class="{{ 'active' if tab=='upload' else '' }}">
+    <div class="plus-btn">+</div>
+    <span>Create</span>
+  </a>
   <a href="/inbox" class="{{ 'active' if tab=='inbox' or tab=='notif' else '' }}">
     <span class="nav-icon">📥</span>Inbox
     <span class="notif-badge" id="notif-badge">0</span>
@@ -223,7 +344,7 @@ async function checkNotifications(){
 
 {% if current_user.is_authenticated %}
 checkNotifications();
-notifInterval = setInterval(checkNotifications, 5000);
+notifInterval = setInterval(checkNotifications, 20000);
 {% endif %}
 </script>
 </body>

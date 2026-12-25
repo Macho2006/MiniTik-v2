@@ -9,6 +9,7 @@
     <p style="text-align:center;color:orange">DEMO MODE: No real payment. Coins added instantly</p>
 
     <form method="POST" action="/buy_coins">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div style="display:grid;gap:10px">
             <button name="coins" value="100" style="background:#222;padding:15px;border-radius:10px;border:none;color:#fff">100 Coins - ₦1000 / $1.00</button>
             <button name="coins" value="500" style="background:#222;padding:15px;border-radius:10px;border:none;color:#fff">500 Coins - ₦4500 / $4.50</button>
