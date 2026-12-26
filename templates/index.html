@@ -641,6 +641,150 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
 /* ===== END BATCH 10C3 TRENDING DISCOVERY ===== */
 
 /* Shared bottom navigation is provided by base.html. */
+
+
+/* MINITIK PREMIUM BUTTON DESIGN */
+:root {
+    --mt-cyan: #00F2EA;
+    --mt-violet: #9B82FF;
+    --mt-pink: #FF4D8D;
+    --mt-glass: rgba(12, 14, 22, .72);
+}
+
+/* Video action buttons */
+.side-actions {
+    gap: 17px;
+}
+
+.side-actions .action-btn {
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 2px 5px rgba(0,0,0,.9);
+    transition: transform .16s ease, opacity .16s ease;
+}
+
+.side-actions .action-icon {
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(0,242,234,.24);
+    background: linear-gradient(
+        145deg,
+        rgba(30,34,49,.82),
+        rgba(8,10,17,.78)
+    );
+    box-shadow:
+        0 5px 18px rgba(0,0,0,.32),
+        inset 0 1px 0 rgba(255,255,255,.09);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.side-actions .action-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.side-actions .action-count,
+.side-actions .action-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .15px;
+    text-shadow: 0 2px 5px #000;
+}
+
+.side-actions .action-btn:active {
+    transform: scale(.91);
+    opacity: .85;
+}
+
+.side-actions .like-btn.liked .action-icon {
+    border-color: rgba(255,77,141,.65);
+    box-shadow: 0 0 15px rgba(255,77,141,.22);
+}
+
+.side-actions .save-btn.saved .action-icon {
+    border-color: rgba(155,130,255,.65);
+    box-shadow: 0 0 15px rgba(155,130,255,.2);
+}
+
+.side-actions .report-action .action-icon {
+    border-color: rgba(255,255,255,.13);
+    background: rgba(12,14,22,.62);
+}
+
+/* Follow buttons */
+.follow-btn-side,
+.follow-btn-info {
+    background: linear-gradient(115deg, var(--mt-violet), var(--mt-cyan));
+    color: #080b13;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    box-shadow: 0 4px 14px rgba(0,242,234,.17);
+    transition: transform .16s ease, filter .16s ease;
+}
+
+.follow-btn-side {
+    min-height: 29px;
+}
+
+.follow-btn-side.following,
+.follow-btn-info.following {
+    color: #fff;
+    background: rgba(24,27,39,.88);
+    border: 1px solid rgba(155,130,255,.55);
+    box-shadow: inset 0 0 12px rgba(155,130,255,.08);
+}
+
+.follow-btn-side:active,
+.follow-btn-info:active {
+    transform: scale(.94);
+}
+
+/* Sound button */
+.sound-toggle {
+    border: 1px solid rgba(0,242,234,.38);
+    background: rgba(12,14,22,.78);
+    box-shadow: 0 4px 16px rgba(0,0,0,.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform .16s ease, border-color .16s ease;
+}
+
+.sound-toggle:active {
+    transform: scale(.92);
+    border-color: var(--mt-violet);
+}
+
+/* Keyboard accessibility */
+.side-actions .action-btn:focus-visible,
+.follow-btn-side:focus-visible,
+.follow-btn-info:focus-visible,
+.sound-toggle:focus-visible {
+    outline: 2px solid var(--mt-cyan);
+    outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side-actions .action-btn,
+    .follow-btn-side,
+    .follow-btn-info,
+    .sound-toggle {
+        transition: none;
+    }
+}
+
+/* MINITIK FOLLOW POSITION FIX */
+/* Keep the follow control beside the creator username.
+   Remove the duplicate control beneath the profile picture. */
+.side-actions .follow-btn-side {
+    display: none !important;
+}
+/* END MINITIK FOLLOW POSITION FIX */
+
+/* END MINITIK PREMIUM BUTTON DESIGN */
+
 </style>
 
 <!-- === TRANSPARENT TOP NAV === -->

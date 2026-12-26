@@ -14,6 +14,27 @@ from functools import wraps
 from flask_wtf.csrf import CSRFProtect, validate_csrf
 from flask import abort, flash, redirect, url_for
 
+# MINITIK_ENV_AUTOLOADER
+from pathlib import Path as _Path
+
+_minitik_env_file = _Path.home() / ".minitik_env"
+
+if _minitik_env_file.is_file():
+    for _line in _minitik_env_file.read_text().splitlines():
+        _line = _line.strip()
+
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+
+        _key, _, _value = _line.partition("=")
+        _key = _key.strip()
+        _value = _value.strip()
+
+        if _key:
+            os.environ.setdefault(_key, _value)
+
+# END MINITIK_ENV_AUTOLOADER
+
 def verified_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -63,7 +84,7 @@ if not SECRET_KEY:
 app.config['SECRET_KEY'] = SECRET_KEY
 
 # CSRF preparation: generate tokens without enforcing them yet
-app.config['WTF_CSRF_CHECK_DEFAULT'] = False
+app.config['WTF_CSRF_CHECK_DEFAULT'] = True
 csrf.init_app(app)
 app.config['PREFERRED_URL_SCHEME'] = 'https' # FIX 1: Force https urls on Render
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1) # FIX 2: Added x_prefix=1
@@ -193,10 +214,24 @@ def datetimeformat(value):
 def get_db():
     if not DATABASE_URL:
         raise Exception("DATABASE_URL not set")
+
+    connect_options = {
+        "cursor_factory": RealDictCursor
+    }
+
+    # Termux may use a fixed IP when local DNS resolution fails.
+    # Render should resolve the Supabase hostname normally.
+    if os.environ.get("RENDER", "").lower() != "true":
+        local_hostaddr = os.environ.get(
+            "MINITIK_DB_HOSTADDR",
+            "18.202.64.2"
+        )
+        if local_hostaddr:
+            connect_options["hostaddr"] = local_hostaddr
+
     conn = psycopg2.connect(
         DATABASE_URL,
-        hostaddr="18.202.64.2",
-        cursor_factory=RealDictCursor
+        **connect_options
     )
     return conn
 
