@@ -255,6 +255,64 @@
     .comment-page { padding: 15px 12px 90px; }
     .comment-compose button { padding: 0 13px; }
 }
+
+.comment-attach{
+    border:1px solid #444;
+    background:#292929;
+    color:#fff;
+    border-radius:18px;
+    padding:9px 12px;
+    cursor:pointer;
+    white-space:nowrap;
+}
+.comment-media-preview{
+    display:none;
+    align-items:center;
+    gap:12px;
+    margin:10px 0 15px;
+    padding:10px;
+    border:1px solid #333;
+    border-radius:12px;
+    background:#171717;
+}
+.comment-media-preview.visible{display:flex}
+.comment-media-preview img,
+.comment-media-preview video{
+    width:90px;
+    height:90px;
+    object-fit:cover;
+    border-radius:9px;
+    background:#111;
+}
+#comment-media-preview-inner{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+    flex:1;
+    color:#ddd;
+    font-size:13px;
+    overflow-wrap:anywhere;
+}
+#comment-media-remove{
+    border:0;
+    border-radius:16px;
+    padding:8px 12px;
+    background:#333;
+    color:#fff;
+    cursor:pointer;
+}
+.comment-shared-media{
+    display:block;
+    max-width:100%;
+    width:auto;
+    max-height:320px;
+    object-fit:contain;
+    border-radius:12px;
+    margin:10px 0;
+    background:#111;
+}
+
 </style>
 
 <div class="comment-page">
@@ -303,6 +361,7 @@
         id="comment-form"
         class="comment-compose"
         method="POST"
+        enctype="multipart/form-data"
         action="/comment/{{ video['id'] }}">
 
         <input
@@ -311,14 +370,33 @@
             value="{{ csrf_token() }}">
 
         <input
+            type="text"
             name="comment"
             id="comment-input"
             maxlength="1000"
-            placeholder="Share your thoughts..."
-            required>
+            placeholder="Share your thoughts...">
+
+        <input
+            type="file"
+            name="media"
+            id="comment-media"
+            accept="image/jpeg,image/png,image/gif,video/mp4,video/quicktime,video/x-msvideo,video/webm"
+            hidden>
+
+        <button
+            type="button"
+            id="comment-attach"
+            class="comment-attach"
+            aria-label="Choose photo or video"
+            title="Choose photo or video">＋ Media</button>
 
         <button type="submit" id="comment-submit">Post</button>
     </form>
+
+    <div id="comment-media-preview" class="comment-media-preview">
+        <div id="comment-media-preview-inner"></div>
+        <button type="button" id="comment-media-remove">Remove</button>
+    </div>
 
     <p id="comment-status" class="comment-status" role="status"></p>
 
@@ -344,6 +422,23 @@
                 </div>
 
                 <p class="comment-message">{{ c['comment'] }}</p>
+
+                {% if c['media_url'] and c['media_url'].startswith('https://res.cloudinary.com/') %}
+                    {% if c['media_type'] == 'image' %}
+                    <img
+                        class="comment-shared-media"
+                        src="{{ c['media_url'] }}"
+                        alt="Shared image"
+                        loading="lazy">
+                    {% elif c['media_type'] == 'video' %}
+                    <video
+                        class="comment-shared-media"
+                        src="{{ c['media_url'] }}"
+                        controls
+                        playsinline
+                        preload="metadata"></video>
+                    {% endif %}
+                {% endif %}
 
                 <div class="comment-actions">
 
@@ -476,6 +571,88 @@
     const canPinComments =
         {{ 'true' if video['username'] == current_user.username else 'false' }};
 
+    const commentMediaInput = document.getElementById('comment-media');
+    const commentAttachButton = document.getElementById('comment-attach');
+    const commentMediaPreview = document.getElementById('comment-media-preview');
+    const commentMediaPreviewInner =
+        document.getElementById('comment-media-preview-inner');
+    const commentMediaRemove = document.getElementById('comment-media-remove');
+
+    let commentPreviewUrl = null;
+
+    function clearCommentMedia(clearInput = true) {
+        if (commentPreviewUrl) {
+            URL.revokeObjectURL(commentPreviewUrl);
+            commentPreviewUrl = null;
+        }
+
+        if (clearInput) commentMediaInput.value = '';
+        commentMediaPreviewInner.replaceChildren();
+        commentMediaPreview.classList.remove('visible');
+    }
+
+    function showCommentMedia(file) {
+        clearCommentMedia(false);
+
+        if (!file) return;
+
+        const isImage = file.type.startsWith('image/');
+        const isVideo = file.type.startsWith('video/');
+
+        if (!isImage && !isVideo) {
+            commentStatus.textContent =
+                'Choose a supported photo or video.';
+            commentMediaInput.value = '';
+            return;
+        }
+
+        if (file.size > 20 * 1024 * 1024) {
+            commentStatus.textContent =
+                'Media files must be 20 MB or smaller.';
+            commentMediaInput.value = '';
+            return;
+        }
+
+        commentPreviewUrl = URL.createObjectURL(file);
+
+        const media = document.createElement(
+            isImage ? 'img' : 'video'
+        );
+
+        media.src = commentPreviewUrl;
+
+        if (isImage) {
+            media.alt = 'Selected photo preview';
+        } else {
+            media.controls = true;
+            media.playsInline = true;
+        }
+
+        const filename = document.createElement('span');
+        filename.textContent = file.name;
+
+        commentMediaPreviewInner.append(media, filename);
+        commentMediaPreview.classList.add('visible');
+        commentStatus.textContent =
+            'Review your attachment before posting.';
+    }
+
+    commentAttachButton.addEventListener('click', function () {
+        commentMediaInput.click();
+    });
+
+    commentMediaInput.addEventListener('change', function () {
+        showCommentMedia(commentMediaInput.files[0]);
+    });
+
+    commentMediaRemove.addEventListener('click', clearCommentMedia);
+
+    window.addEventListener('beforeunload', function () {
+        if (commentPreviewUrl) {
+            URL.revokeObjectURL(commentPreviewUrl);
+        }
+    });
+
     function makeReplyElement(data) {
         const item = document.createElement('div');
         item.className = 'reply-item';
@@ -490,6 +667,44 @@
 
         item.append(author, message);
         return item;
+    }
+
+    function createCommentMedia(data) {
+        if (!data.media_url || !data.media_type) return null;
+
+        let safeUrl;
+
+        try {
+            const parsed = new URL(data.media_url);
+            if (
+                parsed.protocol !== 'https:' ||
+                parsed.hostname !== 'res.cloudinary.com'
+            ) {
+                return null;
+            }
+            safeUrl = parsed.href;
+        } catch (_) {
+            return null;
+        }
+
+        let media;
+
+        if (data.media_type === 'image') {
+            media = document.createElement('img');
+            media.alt = 'Shared image';
+            media.loading = 'lazy';
+        } else if (data.media_type === 'video') {
+            media = document.createElement('video');
+            media.controls = true;
+            media.playsInline = true;
+            media.preload = 'metadata';
+        } else {
+            return null;
+        }
+
+        media.className = 'comment-shared-media';
+        media.src = safeUrl;
+        return media;
     }
 
     function makeCommentElement(data) {
@@ -619,9 +834,15 @@
         replies.className = 'reply-list';
         replies.dataset.replyCount = '0';
 
+        const sharedMedia = createCommentMedia(data);
+
+        card.append(heading, message);
+
+        if (sharedMedia) {
+            card.appendChild(sharedMedia);
+        }
+
         card.append(
-            heading,
-            message,
             actions,
             editForm,
             actionStatus,
@@ -638,9 +859,17 @@
         event.preventDefault();
 
         const text = commentInput.value.trim();
-        if (!text) return;
+        const mediaInput = document.getElementById('comment-media');
+        const selectedFile = mediaInput.files[0];
+
+        if (!text && !selectedFile) {
+            commentStatus.textContent =
+                'Write a comment or choose a photo/video.';
+            return;
+        }
 
         commentButton.disabled = true;
+        commentAttachButton.disabled = true;
         commentStatus.textContent = 'Posting...';
 
         try {
@@ -667,12 +896,14 @@
                 Number(commentCount.textContent) + 1;
 
             commentInput.value = '';
+            clearCommentMedia();
             commentStatus.textContent = 'Comment posted!';
 
         } catch (error) {
             commentStatus.textContent = error.message;
         } finally {
             commentButton.disabled = false;
+            commentAttachButton.disabled = false;
         }
     });
 

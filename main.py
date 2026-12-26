@@ -144,6 +144,59 @@ from werkzeug.security import generate_password_hash
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXT
 
+
+def _upload_minitik_chat_media(upload, folder):
+    if not upload or not upload.filename:
+        return None
+
+    filename = secure_filename(upload.filename)
+    if not filename or not allowed_file(filename):
+        raise ValueError("Choose a supported photo or video file.")
+
+    extension = filename.rsplit(".", 1)[1].lower()
+    image_extensions = {"jpg", "jpeg", "png", "gif"}
+    video_extensions = {"mp4", "mov", "avi", "webm"}
+
+    if extension in image_extensions:
+        media_type = "image"
+    elif extension in video_extensions:
+        media_type = "video"
+    else:
+        raise ValueError("Unsupported media format.")
+
+    upload.stream.seek(0, 2)
+    file_size = upload.stream.tell()
+    upload.stream.seek(0)
+
+    if file_size <= 0:
+        raise ValueError("The selected file is empty.")
+
+    if file_size > 20 * 1024 * 1024:
+        raise ValueError("Media files must be 20 MB or smaller.")
+
+    mimetype = (upload.mimetype or "").lower()
+    if mimetype and mimetype != "application/octet-stream":
+        if not mimetype.startswith(media_type + "/"):
+            raise ValueError("File type does not match its extension.")
+
+    result = cloudinary.uploader.upload(
+        upload,
+        folder=folder,
+        resource_type=media_type,
+        quality="auto",
+        fetch_format="auto"
+    )
+
+    media_url = result.get("secure_url", "")
+    if not media_url.startswith("https://res.cloudinary.com/"):
+        raise ValueError("Media upload could not be verified.")
+
+    return {
+        "media_url": media_url,
+        "media_type": media_type
+    }
+
+
 def clean_username(name): # NEW: stops " User" vs "User" bug
     return name.strip()
 class User(UserMixin):
@@ -269,6 +322,9 @@ def init_db():
     c.execute('''CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text, username TEXT UNIQUE, display_name TEXT, password_hash TEXT, email TEXT UNIQUE, dob TEXT, region TEXT, bio TEXT DEFAULT '', profile_pic TEXT DEFAULT 'https://res.cloudinary.com/demo/image/upload/v131415/default_avatar.png', is_banned BOOLEAN DEFAULT FALSE, verified INTEGER DEFAULT 0, pro_mode INTEGER DEFAULT 0, followers INTEGER DEFAULT 0, total_likes INTEGER DEFAULT 0, is_admin BOOLEAN DEFAULT FALSE)''')
     c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT")
     c.execute('''CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, timestamp REAL, read INTEGER DEFAULT 0)''')
+
+    c.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT ''")
+    c.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT ''")
     
     # MiniTik Batch 10B: ensure video cover storage exists.
     c.execute('''CREATE TABLE IF NOT EXISTS videos(id SERIAL PRIMARY KEY, username TEXT, video TEXT, caption TEXT, likes INTEGER DEFAULT 0, timestamp REAL, type TEXT DEFAULT 'video', filter TEXT DEFAULT 'None', cover TEXT DEFAULT '')''')
@@ -276,6 +332,9 @@ def init_db():
     c.execute('''CREATE TABLE IF NOT EXISTS likes(video_id INTEGER, username TEXT, PRIMARY KEY(video_id, username))''')
     c.execute('''CREATE TABLE IF NOT EXISTS following(follower TEXT, following TEXT, PRIMARY KEY(follower, following))''')
     c.execute('''CREATE TABLE IF NOT EXISTS comments(id SERIAL PRIMARY KEY, video_id INTEGER, username TEXT, comment TEXT, timestamp REAL)''')
+
+    c.execute("ALTER TABLE comments ADD COLUMN IF NOT EXISTS media_url TEXT DEFAULT ''")
+    c.execute("ALTER TABLE comments ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT ''")
     c.execute('''CREATE TABLE IF NOT EXISTS notifications(id SERIAL PRIMARY KEY, username TEXT, actor TEXT, type TEXT, target_id INTEGER, message TEXT, is_read INTEGER DEFAULT 0, timestamp REAL)''')
     c.execute('''CREATE TABLE IF NOT EXISTS stories(id SERIAL PRIMARY KEY, username TEXT, video TEXT, timestamp REAL, type TEXT DEFAULT 'image')''')
     c.execute("ALTER TABLE stories ADD COLUMN IF NOT EXISTS type TEXT DEFAULT 'image'")
@@ -1596,7 +1655,6 @@ def save_post(video_id):
     conn.close()
     return jsonify({'status': status})
 
-
 @app.route('/comment/<int:video_id>', methods=['POST'])
 @login_required
 def comment(video_id):
@@ -1609,12 +1667,7 @@ def comment(video_id):
         }), 400
 
     text = request.form.get('comment', '').strip()
-
-    if not text:
-        return jsonify({
-            'status': 'error',
-            'message': 'Comment cannot be empty'
-        }), 400
+    upload = request.files.get('media')
 
     if len(text) > 1000:
         return jsonify({
@@ -1622,7 +1675,12 @@ def comment(video_id):
             'message': 'Comment is too long.'
         }), 400
 
-    timestamp = time.time()
+    if not text and (not upload or not upload.filename):
+        return jsonify({
+            'status': 'error',
+            'message': 'Write a comment or attach a photo/video.'
+        }), 400
+
     conn = get_db()
     c = conn.cursor()
 
@@ -1640,16 +1698,40 @@ def comment(video_id):
                 'message': 'Video not found.'
             }), 404
 
+        try:
+            media = _upload_minitik_chat_media(
+                upload, "minitik_comment_media"
+            ) if upload and upload.filename else None
+        except ValueError as error:
+            conn.close()
+            return jsonify({
+                'status': 'error',
+                'message': str(error)
+            }), 400
+        except Exception:
+            conn.close()
+            app.logger.exception("Comment media upload failed")
+            return jsonify({
+                'status': 'error',
+                'message': 'Media upload failed. Please try again.'
+            }), 500
+
+        media_url = media["media_url"] if media else ""
+        media_type = media["media_type"] if media else ""
+        timestamp = time.time()
+
         c.execute("""
             INSERT INTO comments
-                (video_id, username, comment, timestamp)
-            VALUES (%s, %s, %s, %s)
+                (video_id, username, comment, timestamp, media_url, media_type)
+            VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (
             video_id,
             current_user.username,
             text,
-            timestamp
+            timestamp,
+            media_url,
+            media_type
         ))
 
         comment_id = c.fetchone()['id']
@@ -1658,7 +1740,13 @@ def comment(video_id):
         conn.commit()
         conn.close()
 
-        if owner:
+    except Exception:
+        conn.rollback()
+        conn.close()
+        raise
+
+    if owner:
+        try:
             create_notification(
                 owner,
                 current_user.username,
@@ -1666,22 +1754,23 @@ def comment(video_id):
                 video_id,
                 f'{current_user.username} commented on your video'
             )
+        except Exception:
+            app.logger.exception(
+                "Comment notification creation failed after comment was saved"
+            )
 
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return jsonify({
-                'status': 'success',
-                'id': comment_id,
-                'username': current_user.username,
-                'comment': text,
-                'timestamp': timestamp
-            })
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({
+            'status': 'success',
+            'id': comment_id,
+            'username': current_user.username,
+            'comment': text,
+            'timestamp': timestamp,
+            'media_url': media_url,
+            'media_type': media_type
+        })
 
-        return redirect(request.referrer or '/')
-
-    except Exception:
-        conn.rollback()
-        conn.close()
-        raise
+    return redirect(request.referrer or '/')
 
 
 @app.route('/comments_page/<int:video_id>')
@@ -2986,18 +3075,119 @@ def support():
 @login_required
 def dm_send(username):
     username = clean_username(username)
-    msg = request.form.get('message', '')
-    if msg.strip():
-        conn = get_db(); c = conn.cursor()
+    msg = request.form.get('message', '').strip()
+    upload = request.files.get('media')
+
+    if len(msg) > 2000:
+        return jsonify({
+            'status': 'error',
+            'message': 'Message is too long.'
+        }), 400
+
+    if not msg and (not upload or not upload.filename):
+        return jsonify({
+            'status': 'error',
+            'message': 'Write a message or attach a photo/video.'
+        }), 400
+
+    try:
+        validate_csrf(request.form.get('csrf_token', ''))
+    except Exception:
+        return jsonify({
+            'status': 'error',
+            'message': 'Security token expired. Refresh the page and try again.'
+        }), 400
+
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute(
+        "SELECT 1 FROM users WHERE username=%s",
+        (username,)
+    )
+    recipient_exists = c.fetchone()
+
+    if not recipient_exists:
+        conn.close()
+        return jsonify({
+            'status': 'error',
+            'message': 'This user account could not be found.'
+        }), 404
+
+    if users_block_each_other(c, current_user.username, username):
+        conn.close()
+        return jsonify({'status': 'blocked'}), 403
+
+    conn.close()
+
+    try:
+        media = _upload_minitik_chat_media(
+            upload, "minitik_dm_media"
+        ) if upload and upload.filename else None
+    except ValueError as error:
+        return jsonify({'status': 'error', 'message': str(error)}), 400
+    except Exception:
+        app.logger.exception("DM media upload failed")
+        return jsonify({
+            'status': 'error',
+            'message': 'Media upload failed. Please try again.'
+        }), 500
+
+    media_url = media["media_url"] if media else ""
+    media_type = media["media_type"] if media else ""
+
+    conn = get_db()
+    c = conn.cursor()
+
+    try:
         if users_block_each_other(c, current_user.username, username):
             conn.close()
             return jsonify({'status': 'blocked'}), 403
-        c.execute("INSERT INTO messages (sender, receiver, message, timestamp) VALUES (%s,%s,%s,%s)",
-                  (current_user.username, username, msg, time.time()))
-        create_notification(username, current_user.username, 'message', 0, f'{current_user.username} sent you a message')
-        conn.commit(); conn.close()
-        return jsonify({'status': 'ok'})
-    return jsonify({'status': 'error'})
+
+        c.execute("""
+            INSERT INTO messages
+                (sender, receiver, message, timestamp, media_url, media_type)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id
+        """, (
+            current_user.username,
+            username,
+            msg,
+            time.time(),
+            media_url,
+            media_type
+        ))
+
+        message_id = c.fetchone()['id']
+
+        conn.commit()
+        conn.close()
+
+        try:
+            create_notification(
+                username,
+                current_user.username,
+                'message',
+                0,
+                f'{current_user.username} sent you a message'
+            )
+        except Exception:
+            app.logger.exception(
+                "DM notification creation failed after message was saved"
+            )
+
+        return jsonify({
+            'status': 'ok',
+            'id': message_id,
+            'media_url': media_url,
+            'media_type': media_type
+        })
+
+    except Exception:
+        conn.rollback()
+        conn.close()
+        raise
+
 
 @app.route('/dm_get/<username>')
 @login_required
