@@ -298,19 +298,455 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
     }
 }
 
+
+/* ===== MINITIK BATCH 10C2: HASHTAG DISCOVERY ===== */
+.hashtag-hero {
+    position: relative;
+    margin: 12px auto 14px;
+    width: calc(100% - 28px);
+    max-width: 680px;
+    padding: 20px;
+    box-sizing: border-box;
+    border: 1px solid rgba(151, 111, 255, .28);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(0,242,234,.13), transparent 42%),
+        linear-gradient(135deg, #17132b, #0b1020 75%);
+    color: #fff;
+    box-shadow: 0 12px 35px rgba(0,0,0,.25);
+}
+.hashtag-kicker {
+    color: #a99aff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.hashtag-title {
+    margin: 8px 0 5px;
+    font-size: clamp(27px, 7vw, 38px);
+    line-height: 1.1;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+    background: linear-gradient(90deg, #fff, #b9a7ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.hashtag-description {
+    margin: 0;
+    color: #a9afc4;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.hashtag-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 17px;
+}
+.hashtag-count {
+    color: #e4e0ff;
+    font-size: 12px;
+    font-weight: 700;
+}
+.hashtag-links {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+.hashtag-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(180,160,255,.28);
+    background: rgba(255,255,255,.06);
+    color: #eeeaff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 750;
+    transition: background .18s ease, transform .18s ease;
+}
+.hashtag-link.primary {
+    background: linear-gradient(110deg, #7654ed, #5740c8);
+    border-color: transparent;
+    color: white;
+}
+.hashtag-link:active {
+    transform: scale(.96);
+}
+.top-nav-transparent.hashtag-hidden {
+    display: none !important;
+}
+.video-feed.hashtag-feed {
+    height: calc(100dvh - 180px);
+    min-height: 260px;
+}
+.hashtag-feed .video-item,
+.hashtag-feed .video-container {
+    height: calc(100dvh - 180px);
+    min-height: 260px;
+}
+.hashtag-empty {
+    width: calc(100% - 36px);
+    max-width: 440px;
+    min-height: 250px;
+    margin: 20px auto;
+    padding: 28px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid rgba(151,111,255,.22);
+    border-radius: 22px;
+    background: linear-gradient(145deg, #17152a, #0c1020);
+    color: white;
+}
+.hashtag-empty-icon {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    border-radius: 19px;
+    background: rgba(126,91,255,.16);
+    color: #b9a7ff;
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+.hashtag-empty h3 {
+    margin: 0 0 8px;
+    font-size: 19px;
+}
+.hashtag-empty p {
+    color: #a9afc4;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+}
+@media (max-width: 600px) {
+    .hashtag-hero {
+        margin-top: 8px;
+        padding: 17px;
+    }
+    .video-feed.hashtag-feed {
+        height: calc(100dvh - 180px - env(safe-area-inset-bottom));
+    }
+    .hashtag-feed .video-item,
+    .hashtag-feed .video-container {
+        height: calc(100dvh - 180px - env(safe-area-inset-bottom));
+        min-height: 240px;
+    }
+}
+
+/* ===== MINITIK BATCH 10C3: TRENDING DISCOVERY ===== */
+.trending-discovery {
+    position: fixed;
+    z-index: 998;
+    top: calc(105px + env(safe-area-inset-top));
+    left: 12px;
+    width: calc(100% - 24px);
+    max-width: 680px;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.trending-sort {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px 1px 7px;
+    pointer-events: auto;
+}
+
+.trending-sort::-webkit-scrollbar,
+.trending-tag-list::-webkit-scrollbar,
+.trending-creator-list::-webkit-scrollbar {
+    display: none;
+}
+
+.trending-sort a {
+    flex: 0 0 auto;
+    padding: 8px 13px;
+    border: 1px solid rgba(255,255,255,.19);
+    border-radius: 30px;
+    color: #f0efff;
+    background: rgba(12,13,25,.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 750;
+    transition: background .18s ease, border-color .18s ease;
+}
+
+.trending-sort a.active {
+    color: white;
+    border-color: rgba(160,128,255,.8);
+    background: linear-gradient(110deg, #6845d8, #4430a0);
+}
+
+.trending-explore {
+    width: fit-content;
+    max-width: 100%;
+    pointer-events: auto;
+}
+
+.trending-explore summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 24px;
+    color: white;
+    background: rgba(12,13,25,.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+}
+
+.trending-explore summary::-webkit-details-marker {
+    display: none;
+}
+
+.trending-explore[open] summary {
+    border-color: rgba(160,128,255,.65);
+}
+
+.trending-explore-panel {
+    width: min(580px, calc(100vw - 24px));
+    max-height: 230px;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding: 13px;
+    border: 1px solid rgba(151,111,255,.27);
+    border-radius: 17px;
+    background: rgba(10,12,25,.96);
+    box-shadow: 0 14px 35px rgba(0,0,0,.38);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-sizing: border-box;
+}
+
+.trending-panel-heading {
+    margin: 2px 0 9px;
+    color: #c7c4dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+
+.trending-tag-list,
+.trending-creator-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 5px;
+}
+
+.trending-tag-chip {
+    flex: 0 0 auto;
+    padding: 8px 11px;
+    border: 1px solid rgba(151,111,255,.25);
+    border-radius: 22px;
+    color: #e6ddff;
+    background: rgba(126,91,255,.13);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.trending-tag-chip small {
+    display: block;
+    margin-top: 3px;
+    color: #9fa5bd;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.trending-creator {
+    flex: 0 0 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 4px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 13px;
+    color: white;
+    background: rgba(255,255,255,.045);
+    text-decoration: none;
+    text-align: center;
+    overflow: hidden;
+}
+
+.trending-creator img {
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(155,125,255,.8);
+}
+
+.trending-creator-name {
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.trending-creator-meta {
+    color: #a8acc0;
+    font-size: 9px;
+}
+
+.trending-discovery-empty {
+    color: #9fa5bd;
+    font-size: 12px;
+    padding: 5px 0 10px;
+}
+
+@media (max-width: 600px) {
+    .trending-discovery {
+        top: calc(105px + env(safe-area-inset-top));
+        left: 9px;
+        width: calc(100% - 18px);
+    }
+
+    .trending-sort a {
+        padding: 7px 11px;
+        font-size: 11px;
+    }
+
+    .trending-explore-panel {
+        max-height: 205px;
+    }
+}
+/* ===== END BATCH 10C3 TRENDING DISCOVERY ===== */
+
 /* Shared bottom navigation is provided by base.html. */
 </style>
 
 <!-- === TRANSPARENT TOP NAV === -->
+{% if tab != 'hashtag' %}
 <div class="top-nav-transparent">
     <a href="/following" class="{{ 'active' if 'following' in request.path else '' }}">Following</a>
     <a href="/foryou" class="{{ 'active' if 'foryou' in request.path or request.path == '/' else '' }}">For You</a>
     <a href="/trending" class="{{ 'active' if 'trending' in request.path else '' }}">Trending</a>
 </div>
+{% endif %}
+
+
+{% if tab == 'trending' %}
+<section class="trending-discovery" aria-label="Trending discovery">
+    <nav class="trending-sort" aria-label="Sort trending videos">
+        <a href="{{ url_for('trending', sort='popular') }}"
+           class="{{ 'active' if trending_sort == 'popular' else '' }}">
+            Popular
+        </a>
+        <a href="{{ url_for('trending', sort='recent') }}"
+           class="{{ 'active' if trending_sort == 'recent' else '' }}">
+            Recent
+        </a>
+        <a href="{{ url_for('trending', sort='discussed') }}"
+           class="{{ 'active' if trending_sort == 'discussed' else '' }}">
+            Most discussed
+        </a>
+    </nav>
+
+    <details class="trending-explore">
+        <summary>✦ Explore topics &amp; creators</summary>
+        <div class="trending-explore-panel">
+            <h3 class="trending-panel-heading">Popular hashtags</h3>
+
+            {% if popular_tags %}
+            <div class="trending-tag-list">
+                {% for tag in popular_tags %}
+                <a class="trending-tag-chip"
+                   href="/hashtag/{{ tag.tag }}">
+                    #{{ tag.tag }}
+                    <small>{{ tag.video_count }} videos</small>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="trending-discovery-empty">
+                Hashtags will appear as creators publish videos.
+            </div>
+            {% endif %}
+
+            <h3 class="trending-panel-heading" style="margin-top:13px">
+                Suggested creators
+            </h3>
+
+            {% if suggested_creators %}
+            <div class="trending-creator-list">
+                {% for creator in suggested_creators %}
+                <a class="trending-creator"
+                   href="/profile/{{ creator.username }}">
+                    <img
+                        src="{{ creator.profile_pic or 'https://i.imgur.com/8Km9tLL.png' }}"
+                        alt=""
+                        loading="lazy"
+                    >
+                    <span class="trending-creator-name">
+                        @{{ creator.username }}
+                        {% if creator.verified %}✓{% endif %}
+                    </span>
+                    <span class="trending-creator-meta">
+                        {{ creator.followers or 0 }} followers
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="trending-discovery-empty">
+                No creator suggestions available yet.
+            </div>
+            {% endif %}
+        </div>
+    </details>
+</section>
+{% endif %}
+
+{% if tab == 'hashtag' %}
+<section class="hashtag-hero" aria-label="Hashtag discovery">
+    <div class="hashtag-kicker">MINITIK DISCOVER</div>
+    <h1 class="hashtag-title">#{{ hashtag }}</h1>
+    <p class="hashtag-description">
+        Explore videos and creators sharing content under this hashtag.
+    </p>
+    <div class="hashtag-meta">
+        <span class="hashtag-count">
+            {{ videos|length }} video{{ '' if videos|length == 1 else 's' }} found
+        </span>
+        <div class="hashtag-links">
+            <a class="hashtag-link" href="/search">Search</a>
+            <a class="hashtag-link primary" href="/trending">Discover</a>
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <div class="new-videos-banner" id="new-banner">New videos available - Tap to refresh</div>
 
-<div class="video-feed" id="video-feed">
+<div class="video-feed{% if tab == 'hashtag' %} hashtag-feed{% endif %}" id="video-feed">
 {% if videos %}
     {% for video in videos %}
     <div class="video-item" data-id="{{video['id']}}">
@@ -332,7 +768,7 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
                 <a href="/profile/{{ video['username'] }}">
                     <img src="{{ video['profile_pic']|default('https://i.imgur.com/8Km9tLL.png') }}">
                 </a>
-                {% if video['username'] != current_user.username %}
+                {% if current_user.is_authenticated and video['username'] != current_user.username %}
                 <button class="follow-btn-side {{ 'following' if video['username'] in following else '' }}"
                         onclick="toggleFollow('{{video['username']}}', this)">
                     {{ 'Following' if video['username'] in following else 'Follow' }}
@@ -387,10 +823,26 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
                 </span>
                 <span class="action-label">Share</span>
             </div>
+
+            <!-- MINITIK BATCH 8B VIDEO REPORT BUTTON -->
+            <a href="/report/video/{{ video['id'] }}"
+               class="action-btn report-action"
+               aria-label="Report video">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3 22 20H2L12 3Z"/>
+                        <path d="M12 9v5"/>
+                        <circle cx="12" cy="17" r=".7"/>
+                    </svg>
+                </span>
+                <span class="action-label">Report</span>
+            </a>
+            <!-- END MINITIK BATCH 8B VIDEO REPORT BUTTON -->
+
         </div><div class="video-info">
             <div class="user-row">
                 <p><b><a href="/profile/{{ video['username'] }}" style="color:#fff">@{{ video['username'] }}</a></b></p>
-                {% if video['username'] != current_user.username %}
+                {% if current_user.is_authenticated and video['username'] != current_user.username %}
                 <button class="follow-btn-info {{ 'following' if video['username'] in following else '' }}" 
                         onclick="toggleFollow('{{video['username']}}', this)">
                     {{ 'Following' if video['username'] in following else 'Follow' }}
@@ -402,9 +854,24 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
     </div>
     {% endfor %}
 {% else %}
+    {% if tab == 'hashtag' %}
+    <div class="hashtag-empty">
+        <div class="hashtag-empty-icon">#</div>
+        <h3>No videos under this hashtag yet</h3>
+        <p>
+            There are no videos to show here right now.
+            Explore other topics or search for another hashtag.
+        </p>
+        <div class="hashtag-links">
+            <a class="hashtag-link" href="/search">Search hashtags</a>
+            <a class="hashtag-link primary" href="/trending">Explore videos</a>
+        </div>
+    </div>
+    {% else %}
     <div style="height:100vh;display:flex;align-items:center;justify-content:center">
         <p style="text-align:center;color:#888">No posts yet. <a href="/upload" style="color:#ff0050">Upload first!</a></p>
     </div>
+    {% endif %}
 {% endif %}
 </div>
 

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+table { width:100%; border-collapse: collapse; margin:20px 0; background:#111; }
+th,td { padding:10px; border:1px solid #333; text-align:left; }
+th { background:#ff0050; color:#fff; }
+a.btn { background:#ff0050; padding:5px 10px; border-radius:6px; color:#fff; text-decoration:none; margin-right:5px; }
+a.btn.blue { background:#00f5d4; color:#000; }
+.badge { background:#00f5d4; color:#000; padding:2px 8px; border-radius:10px; font-size:12px; }
+</style>
+
+<h2 style="color:#ff0050">Admin Dashboard 👑</h2>
+
+
+<h3 style="margin-top:30px;color:#ff0050;">MiniTik Sound Library</h3>
+<p>Add original or properly licensed tracks for everyone to use in the video editor.</p>
+
+<form method="POST" action="/admin/sounds/add"
+      enctype="multipart/form-data"
+      style="background:#181818;padding:16px;border-radius:12px;margin:15px 0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>Sound title</label>
+    <input name="title" required maxlength="120"
+           placeholder="e.g. Afrobeat Bounce"
+           style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+
+    <label>Artist / creator</label>
+    <input name="artist" maxlength="120"
+           placeholder="Artist or creator name"
+           style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+
+    <label>Category</label>
+    <select name="category" required
+            style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+        <option value="Trending">Trending</option>
+        <option value="Afrobeats">Afrobeats</option>
+        <option value="Instrumentals">Instrumentals</option>
+        <option value="Chill">Chill</option>
+        <option value="Sound Effects">Sound Effects</option>
+        <option value="My Sounds">My Sounds</option>
+    </select>
+
+    <label>Audio file</label>
+    <input type="file" name="audio"
+           accept=".mp3,.wav,.ogg,.m4a,.aac,.webm,audio/*"
+           required style="display:block;width:100%;margin:8px 0 14px;">
+
+    <label>Optional cover image</label>
+    <input type="file" name="cover" accept="image/*"
+           style="display:block;width:100%;margin:8px 0 14px;">
+
+    <button type="submit"
+            style="background:#ff0050;color:white;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;">
+        Add sound to library
+    </button>
+</form>
+
+<h4>Uploaded sounds</h4>
+<table>
+<tr><th>Title</th><th>Artist</th><th>Category</th><th>Status</th><th>Action</th></tr>
+{% for s in sounds %}
+<tr>
+    <td>{{ s.title }}</td>
+    <td>{{ s.artist }}</td>
+    <td>{{ s.category }}</td>
+    <td>{{ 'Active' if s.is_active else 'Hidden' }}</td>
+    <td>
+        <form method="POST" action="/admin/sounds/{{ s.id }}/toggle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">
+                {{ 'Hide' if s.is_active else 'Activate' }}
+            </button>
+        </form>
+    </td>
+</tr>
+{% else %}
+<tr><td colspan="5">No sounds have been uploaded yet.</td></tr>
+{% endfor %}
+</table>
+
+<h3>Users</h3>
+<table>
+<tr><th>ID</th><th>Username</th><th>Email</th><th>Verified</th><th>Banned</th><th>Actions</th></tr>
+{% for u in users %}
+<tr>
+<td>{{u.id}}</td>
+<td>
+  @{{u.username}} 
+  {% if u.verified %}<span class="badge">✓ Verified</span>{% endif %}
+</td>
+<td>{{u.email}}</td>
+<td>{{'Yes' if u.verified else 'No'}}</td>
+<td>{{'Yes' if u.banned else 'No'}}</td>
+<td>
+  <form method="POST" action="/admin/verify/{{u.username}}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn blue" type="submit">{{'Unverify' if u.verified else 'Verify'}}</button>
+  </form>
+  <form method="POST" action="/admin/ban/{{u.username}}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">{{'Unban' if u.banned else 'Ban'}}</button>
+  </form>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<h3>Recent Videos</h3>
+<table>
+<tr><th>ID</th><th>User</th><th>Caption</th><th>Likes</th><th>Action</th></tr>
+{% for v in videos %}
+<tr>
+<td>{{v.id}}</td>
+<td>@{{v.username}}</td>
+<td>{{v.caption[:50]}}</td>
+<td>{{v.likes}}</td>
+<td>
+<form method="POST" action="/admin/delete_video/{{v.id}}" style="display:inline">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button class="btn" type="submit">Delete</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+
+<!-- ===== MINITIK BATCH 6C LIVE REPORTS ===== -->
+<section style="
+    margin:28px 0;
+    padding:18px;
+    background:#171827;
+    border:1px solid #51418b;
+    border-radius:14px;
+">
+    <h3 style="color:#b9a2ff;margin-top:0;">
+        MiniTik Live — Open Reports
+    </h3>
+
+    <p style="color:#b8b8c8;">
+        Review submitted reports. A report alone does not automatically
+        establish a violation or justify an account penalty.
+    </p>
+
+    <table>
+        <tr>
+            <th>Report</th>
+            <th>Session</th>
+            <th>Reporter</th>
+            <th>Session owner</th>
+            <th>Reason</th>
+            <th>Details</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for report in live_reports %}
+        <tr>
+            <td>#{{ report.id }}</td>
+            <td>#{{ report.live_id }}</td>
+            <td>@{{ report.reporter_username }}</td>
+            <td>@{{ report.owner_username }}</td>
+            <td>{{ report.reason }}</td>
+            <td style="max-width:220px;overflow-wrap:anywhere;">
+                {{ report.details or 'No additional details.' }}
+            </td>
+            <td>
+                <form method="POST"
+                      action="/admin/live-reports/{{ report.id }}/action"
+                      style="display:inline-block;margin-bottom:6px;">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="review">
+                    <button class="btn blue" type="submit">
+                        Mark reviewed
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="/admin/live-reports/{{ report.id }}/action"
+                      style="display:inline-block;">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="dismiss">
+                    <button class="btn" type="submit">
+                        Dismiss
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7">No open live reports.</td>
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+<!-- ===== END MINITIK BATCH 6C LIVE REPORTS ===== -->
+
+<h3>Support Tickets</h3>
+<table>
+<tr><th>ID</th><th>User</th><th>Issue</th><th>Status</th></tr>
+{% for t in tickets %}
+<tr>
+<td>{{t.id}}</td>
+<td>@{{t.username}}</td>
+<td>{{t.issue[:50]}}</td>
+<td>{{t.status}}</td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

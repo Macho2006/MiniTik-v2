@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Transaction History | MiniTik{% endblock %}
+{% block content %}
+
+<style>
+.hub-page {
+    max-width: 1100px;
+    margin: 22px auto;
+    padding: 15px;
+    color: var(--text-color, #f5f5f5);
+}
+.hub-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:20px;
+}
+.hub-heading h1 { margin:0; font-size:25px; }
+.hub-heading p, .hub-note { color:#999; font-size:13px; line-height:1.6; }
+.hub-back {
+    background:#292929;
+    color:#fff;
+    padding:10px 14px;
+    border-radius:9px;
+    text-decoration:none;
+}
+.hub-stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+    gap:12px;
+    margin:20px 0;
+}
+.hub-stat, .hub-panel {
+    background:#181818;
+    border:1px solid #303030;
+    border-radius:13px;
+    padding:16px;
+}
+.hub-stat span { display:block; color:#aaa; font-size:13px; }
+.hub-stat strong { display:block; margin-top:8px; font-size:22px; overflow-wrap:anywhere; }
+.hub-panel { margin-top:18px; overflow:hidden; }
+.hub-panel h2 { margin:0 0 15px; font-size:18px; }
+.hub-table-wrap { overflow-x:auto; }
+.hub-table { width:100%; border-collapse:collapse; min-width:620px; font-size:14px; }
+.hub-table th, .hub-table td {
+    padding:12px 10px;
+    border-bottom:1px solid #303030;
+    text-align:left;
+    vertical-align:top;
+}
+.hub-table th { color:#aaa; }
+.hub-status {
+    display:inline-block;
+    background:#303030;
+    border-radius:20px;
+    padding:5px 9px;
+    font-size:12px;
+    text-transform:capitalize;
+}
+.hub-empty { text-align:center; padding:28px 12px; color:#aaa; }
+.hub-video-link { color:#fff; text-decoration:none; }
+.hub-note { margin-top:15px; }
+@media(max-width:600px) {
+    .hub-page { padding:12px; margin-top:12px; }
+    .hub-heading h1 { font-size:22px; }
+}
+</style>
+
+<div class="hub-page">
+    <div class="hub-heading">
+        <div>
+            <h1>🧾 Transaction History</h1>
+            <p>Recorded transactions linked to your account.</p>
+        </div>
+        <a class="hub-back" href="/monetization">← Creator dashboard</a>
+    </div>
+
+    <section class="hub-panel">
+        <h2>Recent transactions</h2>
+        {% if transactions %}
+        <div class="hub-table-wrap">
+            <table class="hub-table">
+                <thead><tr>
+                    <th>Type</th><th>Amount</th><th>Gateway</th>
+                    <th>Status</th><th>Reference</th><th>Date</th>
+                </tr></thead>
+                <tbody>
+                {% for t in transactions %}
+                    <tr>
+                        <td>{{ (t.type or '—')|replace('_', ' ')|title }}</td>
+                        <td>{{ "{:,.2f}".format(t.amount or 0) }} {{ t.currency or '' }}</td>
+                        <td>{{ t.gateway or '—' }}</td>
+                        <td><span class="hub-status">{{ t.status|capitalize }}</span></td>
+                        <td>{{ t.reference or '—' }}</td>
+                        <td>{{ t.display_date.strftime('%d %b %Y, %H:%M') if t.display_date else '—' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hub-note">Showing up to 100 recent transactions.</p>
+        {% else %}
+        <div class="hub-empty">No transaction records are available yet.</div>
+        {% endif %}
+    </section>
+
+    <p class="hub-note">Only rows stored in the transactions table appear here. Demo transactions are labelled by their recorded gateway. Tips, subscriptions and withdrawals are not represented as transactions unless the app actually records them in this table.</p>
+</div>
+{% endblock %}

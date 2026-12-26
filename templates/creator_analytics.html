@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Creator Analytics | MiniTik{% endblock %}
+{% block content %}
+
+<style>
+.hub-page {
+    max-width: 1100px;
+    margin: 22px auto;
+    padding: 15px;
+    color: var(--text-color, #f5f5f5);
+}
+.hub-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:20px;
+}
+.hub-heading h1 { margin:0; font-size:25px; }
+.hub-heading p, .hub-note { color:#999; font-size:13px; line-height:1.6; }
+.hub-back {
+    background:#292929;
+    color:#fff;
+    padding:10px 14px;
+    border-radius:9px;
+    text-decoration:none;
+}
+.hub-stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+    gap:12px;
+    margin:20px 0;
+}
+.hub-stat, .hub-panel {
+    background:#181818;
+    border:1px solid #303030;
+    border-radius:13px;
+    padding:16px;
+}
+.hub-stat span { display:block; color:#aaa; font-size:13px; }
+.hub-stat strong { display:block; margin-top:8px; font-size:22px; overflow-wrap:anywhere; }
+.hub-panel { margin-top:18px; overflow:hidden; }
+.hub-panel h2 { margin:0 0 15px; font-size:18px; }
+.hub-table-wrap { overflow-x:auto; }
+.hub-table { width:100%; border-collapse:collapse; min-width:620px; font-size:14px; }
+.hub-table th, .hub-table td {
+    padding:12px 10px;
+    border-bottom:1px solid #303030;
+    text-align:left;
+    vertical-align:top;
+}
+.hub-table th { color:#aaa; }
+.hub-status {
+    display:inline-block;
+    background:#303030;
+    border-radius:20px;
+    padding:5px 9px;
+    font-size:12px;
+    text-transform:capitalize;
+}
+.hub-empty { text-align:center; padding:28px 12px; color:#aaa; }
+.hub-video-link { color:#fff; text-decoration:none; }
+.hub-note { margin-top:15px; }
+@media(max-width:600px) {
+    .hub-page { padding:12px; margin-top:12px; }
+    .hub-heading h1 { font-size:22px; }
+}
+</style>
+
+<div class="hub-page">
+    <div class="hub-heading">
+        <div>
+            <h1>📈 Creator Analytics</h1>
+            <p>Performance based on records currently stored by MiniTik.</p>
+        </div>
+        <a class="hub-back" href="/monetization">← Creator dashboard</a>
+    </div>
+
+    <div class="hub-stats">
+        <div class="hub-stat"><span>Videos</span><strong>{{ totals.video_count or 0 }}</strong></div>
+        <div class="hub-stat"><span>Eligible views</span><strong>{{ totals.eligible_views or 0 }}</strong></div>
+        <div class="hub-stat"><span>Total likes</span><strong>{{ totals.total_likes or 0 }}</strong></div>
+        <div class="hub-stat"><span>Followers</span><strong>{{ follower_count }}</strong></div>
+        <div class="hub-stat"><span>Recorded earnings</span><strong>${{ "{:,.4f}".format(totals.recorded_earnings or 0) }}</strong></div>
+    </div>
+
+    <section class="hub-panel">
+        <h2>Video performance</h2>
+        {% if videos %}
+        <div class="hub-table-wrap">
+            <table class="hub-table">
+                <thead><tr>
+                    <th>Video</th><th>Eligible views</th><th>Likes</th><th>Recorded earnings</th>
+                </tr></thead>
+                <tbody>
+                {% for v in videos %}
+                    <tr>
+                        <td>
+                            <a class="hub-video-link" href="/video/{{ v.id }}">
+                                {{ (v.caption or 'Untitled video')[:55] }}
+                            </a>
+                        </td>
+                        <td>{{ v.eligible_views or 0 }}</td>
+                        <td>{{ v.likes or 0 }}</td>
+                        <td>${{ "{:,.4f}".format(v.recorded_earnings or 0) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hub-note">Showing up to 50 videos, ordered by recorded eligible views and likes.</p>
+        {% else %}
+        <div class="hub-empty">No videos are available for analytics yet.</div>
+        {% endif %}
+    </section>
+
+    <p class="hub-note">Eligible views come from creator_earnings records, not total video plays. Likes come from the videos table. Earnings are estimates recorded by the app, not guaranteed payouts.</p>
+</div>
+{% endblock %}

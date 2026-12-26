@@ -182,7 +182,31 @@
         }
 
         .bottom-nav a.active {
-            color: #fff;
+            color: #ffffff;
+        }
+
+        .bottom-nav a {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: color .18s ease, opacity .18s ease,
+                        transform .18s ease;
+        }
+
+        .bottom-nav a.active .nav-icon {
+            color: #9b82ff;
+            filter: drop-shadow(0 0 7px rgba(155,130,255,.32));
+        }
+
+        .bottom-nav a:active {
+            transform: scale(.94);
+            opacity: .82;
+        }
+
+        .bottom-nav a:focus-visible,
+        .top-tabs a:focus-visible {
+            outline: 2px solid #9b82ff;
+            outline-offset: 5px;
+            border-radius: 5px;
         }
 
         .nav-icon {
@@ -252,9 +276,15 @@
     <!-- TOP NAV FOR MOBILE -->
     <div class="top-nav">
         <div class="top-tabs">
-            <a href="/following" class="{{ 'active' if tab=='following' else '' }}">Following</a>
-            <a href="/trending" class="{{ 'active' if tab=='trending' else '' }}">Trending</a>
-            <a href="/" class="{{ 'active' if tab=='foryou' else '' }}">For You</a>
+            <a href="/following"
+               {% if tab == 'following' %}aria-current="page"{% endif %}
+               class="{{ 'active' if tab=='following' else '' }}">Following</a>
+            <a href="/trending"
+               {% if tab == 'trending' %}aria-current="page"{% endif %}
+               class="{{ 'active' if tab=='trending' else '' }}">Trending</a>
+            <a href="/"
+               {% if tab == 'foryou' %}aria-current="page"{% endif %}
+               class="{{ 'active' if tab=='foryou' else '' }}">For You</a>
         </div>
         {% if current_user.is_authenticated %}
         <a href="/settings" class="admin-shortcut" title="Settings">⚙️</a>
@@ -281,6 +311,11 @@
     {% if current_user.is_authenticated and current_user.is_verified %}
     <a href="/withdraw">💰 Withdraw</a>
     <a href="/monetization">📊 Earnings</a>
+        <a href="/creator/tips">💝 Tips</a>
+    <a href="/creator/subscriptions">👥 Subscriptions</a>
+    <a href="/creator/withdrawals">💸 Withdrawal History</a>
+    <a href="/creator/analytics">📈 Analytics</a>
+    <a href="/creator/transactions">🧾 Transactions</a>
     {% endif %}
 
     {% if current_user.is_admin %}<a href="/admin" style="color:#ff0050">Admin</a>{% endif %}
@@ -288,10 +323,14 @@
 
 <!-- BOTTOM NAV FOR MOBILE -->
 <div class="bottom-nav">
-  <a href="/" class="{{ 'active' if tab=='foryou' or tab=='following' else '' }}">
+  <a href="/"
+     {% if tab == 'foryou' %}aria-current="page"{% endif %}
+     class="{{ 'active' if tab=='foryou' else '' }}">
     <span class="nav-icon">🏠</span>Home
   </a>
-  <a href="/trending" class="{{ 'active' if tab=='trending' else '' }}">
+  <a href="/trending"
+     {% if tab == 'trending' %}aria-current="page"{% endif %}
+     class="{{ 'active' if tab=='trending' else '' }}">
     <span class="nav-icon">🔎</span>Discover
   </a>
   <a href="/upload" class="{{ 'active' if tab=='upload' else '' }}">

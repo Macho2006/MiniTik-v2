@@ -1,50 +1,525 @@
 {% extends "base.html" %}
 {% block content %}
+
 <style>
-.search-container { max-width: 700px; margin: 30px auto; padding: 20px; }
-.search-bar { width: 100%; padding: 14px; border-radius: 12px; border: none; background: #222; color: #fff; font-size: 16px; margin-bottom: 30px; }
-.user-card, .video-card { background: #111; padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; align-items: center; gap: 15px; }
-.user-card img, .video-card img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
-.video-card img { width: 80px; height: 80px; border-radius: 8px; }
-.user-card a, .video-card a { color: #00f5d4; text-decoration: none; font-weight: bold; }
-h2 { color: #ff0050; }
+.search-page {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 18px 100px;
+    color: #f5f4ff;
+    box-sizing: border-box;
+}
+
+.search-hero {
+    margin-bottom: 24px;
+}
+
+.search-eyebrow {
+    color: #a78bfa;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.search-title {
+    font-size: clamp(25px, 5vw, 34px);
+    font-weight: 850;
+    letter-spacing: -1.2px;
+    margin: 0 0 8px;
+    color: #fff;
+}
+
+.search-subtitle {
+    color: #9693aa;
+    font-size: 13px;
+    margin: 0;
+}
+
+.search-form {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px;
+    background: #151426;
+    border: 1px solid #302b4d;
+    border-radius: 17px;
+    margin: 20px 0 28px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.16);
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #fff;
+    padding: 12px 10px;
+    font-size: 15px;
+}
+
+.search-input::placeholder {
+    color: #77738e;
+}
+
+.search-submit {
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: white;
+    background: linear-gradient(135deg, #7048ed, #925cf6);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .15s ease, opacity .15s ease;
+}
+
+.search-submit:active {
+    transform: scale(.96);
+}
+
+.search-section {
+    margin-top: 30px;
+}
+
+.search-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.search-section-heading h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+}
+
+.search-section-heading span {
+    color: #89859f;
+    font-size: 11px;
+}
+
+.tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 13px;
+    color: #ded5ff;
+    text-decoration: none;
+    background: #1b1830;
+    border: 1px solid #39305b;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 750;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.tag-chip:active {
+    background: #302451;
+}
+
+.tag-chip small {
+    color: #9991b6;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.people-list {
+    display: grid;
+    gap: 10px;
+}
+
+.person-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid #29263e;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #191729, #12111f);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.person-card:active {
+    transform: scale(.99);
+}
+
+.person-card:hover {
+    border-color: #7653cb;
+}
+
+.person-avatar {
+    width: 49px;
+    height: 49px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #29243f;
+    border: 2px solid #514078;
+}
+
+.person-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.person-name {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.person-bio {
+    color: #9692aa;
+    font-size: 12px;
+    margin-top: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.verified-mark {
+    color: #55d9ef;
+    font-size: 12px;
+    margin-left: 4px;
+}
+
+.person-arrow {
+    color: #8e80b8;
+    font-size: 20px;
+}
+
+.video-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.video-result {
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 15px;
+    background: #171526;
+    border: 1px solid #2a2740;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .15s ease, border-color .15s ease;
+}
+
+.video-result:active {
+    transform: scale(.98);
+}
+
+.video-result:hover {
+    border-color: #7653cb;
+}
+
+.video-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    background: linear-gradient(145deg, #282044, #11101d);
+    overflow: hidden;
+}
+
+.video-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.video-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b9a8ee;
+    font-size: 34px;
+}
+
+.video-play-mark {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    background: rgba(15, 12, 28, .78);
+    border: 1px solid rgba(255,255,255,.18);
+    font-size: 12px;
+}
+
+.video-result-info {
+    padding: 11px;
+}
+
+.video-creator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #c5b3ff;
+    font-size: 11px;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.video-caption {
+    color: #e7e4f1;
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 7px 0;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.video-likes {
+    color: #9994ad;
+    font-size: 10px;
+}
+
+.search-empty {
+    padding: 23px 16px;
+    border: 1px dashed #39334f;
+    border-radius: 15px;
+    background: #151323;
+    color: #a7a2b9;
+    font-size: 13px;
+    text-align: center;
+}
+
+.search-empty strong {
+    display: block;
+    color: #e8e3f5;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.search-hint {
+    color: #89849f;
+    font-size: 11px;
+    margin-top: 12px;
+}
+
+@media (min-width: 700px) {
+    .search-page {
+        padding-top: 35px;
+    }
+
+    .video-results {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
+@media (max-width: 380px) {
+    .search-page {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .search-submit {
+        padding: 11px 13px;
+    }
+
+    .video-results {
+        gap: 9px;
+    }
+
+    .video-result-info {
+        padding: 9px;
+    }
+}
 </style>
 
-<div class="search-container">
-    <h2>Search: "{{ q }}"</h2>
-    
-    <form method="GET" action="/search">
-        <input type="text" name="q" value="{{ q }}" placeholder="Search users or videos..." class="search-bar">
+<div class="search-page">
+
+    <header class="search-hero">
+        <div class="search-eyebrow">MINITIK DISCOVERY</div>
+        <h1 class="search-title">Find your next favourite.</h1>
+        <p class="search-subtitle">
+            Discover creators, videos and conversations.
+        </p>
+    </header>
+
+    <form class="search-form" method="GET" action="/search">
+        <input
+            class="search-input"
+            type="search"
+            name="q"
+            value="{{ q }}"
+            maxlength="80"
+            placeholder="Search creators, videos or #hashtags..."
+            aria-label="Search MiniTik"
+            autocomplete="off"
+        >
+        <button class="search-submit" type="submit">Search</button>
     </form>
 
-    <h3 style="color:#00f5d4">Users</h3>
-    {% if users %}
-        {% for user in users %}
-        <div class="user-card">
-            <img src="{{ user.profile_pic }}">
-            <a href="/profile/{{ user.username }}">@{{ user.username }}</a>
-            {% if user.verified %}<span style="color:#00f5d4">✓</span>{% endif %}
+    {% if q %}
+    <div class="search-section">
+        <div class="search-section-heading">
+            <h2>Results for "{{ q }}"</h2>
         </div>
-        {% endfor %}
+
+        {% if matching_tags %}
+        <div class="tag-list">
+            {% for tag in matching_tags %}
+            <a class="tag-chip" href="/hashtag/{{ tag.tag }}">
+                #{{ tag.tag }}
+                <small>{{ tag.video_count }} videos</small>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not users and not videos and not matching_tags %}
+        <div class="search-empty">
+            <strong>No matching results yet</strong>
+            Try another username, caption or hashtag.
+        </div>
+        {% endif %}
+    </div>
+
+    <section class="search-section">
+        <div class="search-section-heading">
+            <h2>Creators</h2>
+            <span>{{ users|length }} found</span>
+        </div>
+
+        {% if users %}
+        <div class="people-list">
+            {% for user in users %}
+            <a class="person-card" href="/profile/{{ user.username }}">
+                <img
+                    class="person-avatar"
+                    src="{{ user.profile_pic or '' }}"
+                    alt=""
+                    loading="lazy"
+                >
+                <div class="person-info">
+                    <div class="person-name">
+                        @{{ user.username }}
+                        {% if user.verified %}
+                        <span class="verified-mark">✓</span>
+                        {% endif %}
+                    </div>
+                    {% if user.bio %}
+                    <div class="person-bio">{{ user.bio }}</div>
+                    {% else %}
+                    <div class="person-bio">MiniTik creator</div>
+                    {% endif %}
+                </div>
+                <span class="person-arrow">›</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% elif q %}
+        <div class="search-empty">No matching creators found.</div>
+        {% endif %}
+    </section>
+
+    <section class="search-section">
+        <div class="search-section-heading">
+            <h2>Videos</h2>
+            <span>{{ videos|length }} found</span>
+        </div>
+
+        {% if videos %}
+        <div class="video-results">
+            {% for video in videos %}
+            <a class="video-result" href="/video/{{ video.id }}">
+                <div class="video-cover">
+                    {% if video.cover %}
+                    <img
+                        src="{{ video.cover }}"
+                        alt=""
+                        loading="lazy"
+                    >
+                    {% else %}
+                    <div class="video-cover-placeholder">▶</div>
+                    {% endif %}
+                    <span class="video-play-mark">▶</span>
+                </div>
+
+                <div class="video-result-info">
+                    <div class="video-creator">
+                        @{{ video.username }}
+                        {% if video.verified %}
+                        <span class="verified-mark">✓</span>
+                        {% endif %}
+                    </div>
+                    <p class="video-caption">
+                        {{ video.caption or 'Untitled video' }}
+                    </p>
+                    <div class="video-likes">
+                        ♥ {{ video.likes or 0 }} likes
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% elif q %}
+        <div class="search-empty">No matching videos found.</div>
+        {% endif %}
+    </section>
+
     {% else %}
-        <p>No users found</p>
+
+    <section class="search-section">
+        <div class="search-section-heading">
+            <h2>Popular hashtags</h2>
+            <span>What's being discovered</span>
+        </div>
+
+        {% if popular_tags %}
+        <div class="tag-list">
+            {% for tag in popular_tags %}
+            <a class="tag-chip" href="/hashtag/{{ tag.tag }}">
+                #{{ tag.tag }}
+                <small>{{ tag.video_count }} videos</small>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="search-empty">
+            <strong>No hashtags to show yet</strong>
+            Hashtags will appear here as creators publish videos.
+        </div>
+        {% endif %}
+    </section>
+
     {% endif %}
 
-    <h3 style="color:#00f5d4; margin-top:30px">Videos</h3>
-    {% if videos %}
-        {% for video in videos %}
-        <div class="video-card">
-            <img src="{{ video.video }}?resource_type=video&e_preview">
-            <div>
-                <a href="/profile/{{ video.username }}">@{{ video.username }}</a>
-                <p>{{ video.caption }}</p>
-                <p style="color:#888">{{ video.likes }} likes</p>
-            </div>
-        </div>
-        {% endfor %}
-    {% else %}
-        <p>No videos found</p>
-    {% endif %}
+    <p class="search-hint">
+        Search results respect your existing block relationships.
+    </p>
 
 </div>
+
 {% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} | MiniTik{% endblock %}
+
+{% block content %}
+<style>
+.profile-header{text-align:center;padding:20px 10px}
+.pfp{width:100px;height:100px;border-radius:50%;object-fit:cover;border:0;display:block}
+.profile-avatar-wrap{position:relative;display:inline-block}
+.story-ring{display:inline-flex;padding:4px;border-radius:50%;text-decoration:none}
+.story-ring.unviewed{background:linear-gradient(135deg,#ff2d78,#fe2c55)}
+.story-ring.viewed{background:#777}
+.username{font-size:22px;font-weight:700;margin-top:10px}
+.handle{color:#888;font-size:14px}
+.stats{display:flex;justify-content:center;gap:30px;margin:15px 0}
+.stat b{font-size:18px;display:block}
+.creator-tools{background:#111;border-radius:12px;padding:15px;margin:15px 10px}
+.creator-tools h3{text-align:center;margin-bottom:12px}
+.tools-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.tool-btn{background:#222;border:none;color:#fff;padding:10px;border-radius:8px;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.tool-btn.pink{background:#fe2c55}
+.profile-tabs{display:flex;justify-content:center;border-bottom:1px solid #333}
+.tab{padding:12px 20px;cursor:pointer;color:#888}
+.tab.active{color:#fff;border-bottom:2px solid #fff}
+.video-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px}
+.video-item{position:relative;aspect-ratio:9/16;background:#000}
+.video-item video,.video-item img{width:100%;height:100%;object-fit:cover}
+.video-views{position:absolute;bottom:5px;left:5px;color:#fff;font-size:12px;font-weight:600}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:60px;background:#000;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #222}
+.nav-item{text-align:center;color:#888;font-size:10px;text-decoration:none}
+.nav-item.active{color:#fff}
+.upload-btn{background:linear-gradient(90deg,#25f4ee,#fe2c55);padding:5px 15px;border-radius:8px}
+
+/* NEW: BUTTON ROW FOR FOLLOW + MESSAGE */
+.btn-row{display:flex;gap:10px;justify-content:center;margin:10px 0}
+</style>
+
+<div class="profile-header">
+    <div class="profile-avatar-wrap">
+        {% if has_active_stories %}
+            <a href="{{ url_for('view_story', story_id=latest_story_id) }}"
+               class="story-ring {% if has_unviewed_stories %}unviewed{% else %}viewed{% endif %}">
+                <img src="{{ user.profile_pic }}" class="pfp">
+            </a>
+        {% else %}
+            <img src="{{ user.profile_pic }}" class="pfp">
+        {% endif %}
+        {% if current_user == user.username %}
+            <a href="/settings" style="position:absolute;bottom:0;right:0;background:#25f4ee;border-radius:50%;width:25px;height:25px;display:flex;align-items:center;justify-content:center;color:#000;text-decoration:none;font-weight:bold">+</a>
+        {% endif %}
+    </div>
+    
+    <div class="username">{{ user.username }} {% if user.verified %}✓{% endif %}</div>
+    <div class="handle">@{{ user.username }}</div>
+    
+    <div class="stats">
+        <div class="stat"><b>{{ following_count }}</b>Following</div>
+        <div class="stat"><b>{{ user.followers }}</b>Followers</div>
+        <div class="stat"><b>{{ user.total_likes }}</b>Likes</div>
+    </div>
+
+    <!-- BUTTONS SECTION - FIXED: ONLY 1 BLOCK NOW -->
+    <div style="margin:15px 0">
+    {% if current_user == user.username %}
+        <!-- THIS IS YOUR OWN PROFILE -->
+        <a href="/settings" class="tool-btn" style="background:#222;padding:8px 20px;border-radius:8px;display:inline-block;margin-bottom:15px">Edit Profile</a>
+        
+       <!-- CREATOR TOOLS -->
+<div class="creator-tools">
+    <h3>Creator Tools</h3>
+    <div class="tools-grid">
+        <a href="/story/studio" class="tool-btn">📷 Add Story</a>
+        <a href="/upload" class="tool-btn">⬆️ Upload</a>
+        <a href="/monetization" class="tool-btn">💰 Monetization</a>  <!-- FIXED -->
+        {% if user.verified %}
+        <a href="/creator/tips" class="tool-btn">💝 Tips received</a>
+        <a href="/creator/subscriptions" class="tool-btn">👥 Subscriptions</a>
+        <a href="/creator/withdrawals" class="tool-btn">💸 Withdrawals</a>
+        <a href="/creator/analytics" class="tool-btn">📈 Analytics</a>
+        <a href="/creator/transactions" class="tool-btn">🧾 Transactions</a>
+        {% endif %}
+        <a href="/pro" class="tool-btn">✨ Pro Creator Studio</a>
+        <a href="/support" class="tool-btn">🆘 Customer Care</a>
+        <a href="/live/studio" class="tool-btn">🔴 MiniTik Live Studio</a>
+    </div>
+</div>
+    {% else %}
+        <!-- THIS IS SOMEONE ELSE'S PROFILE -->
+        <div class="btn-row">
+            <form method="POST" action="/follow/{{ user.username }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="tool-btn pink">{% if is_following %}Unfollow{% else %}Follow{% endif %}</button>
+</form>
+            <a href="/dm/{{ user.username }}" class="tool-btn">Message</a>
+            <form method="POST" action="/block/{{ user.username }}" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="tool-btn">
+                    {% if is_blocked_by_me %}Unblock{% else %}Block{% endif %}
+                </button>
+            </form>
+        </div>
+    {% endif %}
+    </div>
+
+    <div style="margin-top:10px">{{ user.bio or 'No bio yet' }}</div>
+</div>
+
+<div class="profile-tabs">
+    <div class="tab active" onclick="showTab('posts')">Posts</div>
+    <div class="tab" onclick="showTab('liked')">Liked</div>
+    <div class="tab" onclick="showTab('private')">🔒</div>
+</div>
+
+<div id="posts" class="video-grid">
+    {% for video in videos %}
+    <a href="/video/{{ video.id }}" class="video-item">
+        <video src="{{ video.video }}" poster="{{ video.cover or "" }}" muted></video>
+        <div class="video-views">▶ {{ video.likes }}</div>
+    </a>
+    {% endfor %}
+</div>
+
+<div id="liked" class="video-grid" style="display:none">
+    <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+</div>
+
+<div id="private" class="video-grid" style="display:none">
+    <p style="text-align:center;padding:40px;color:#888">Private videos</p>
+</div>
+
+{% if current_user != user.username %}
+<form method="POST" action="/logout" style="margin:20px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" style="display:block;width:100%;text-align:center;background:#fe2c55;padding:12px;border:0;border-radius:8px;color:#fff;cursor:pointer">🚪 Logout</button>
+</form>
+{% endif %}
+
+<!-- BOTTOM NAV - TIKTOK STYLE -->
+<div class="bottom-nav">
+    <a href="/" class="nav-item">🏠<br>Home</a>
+    <a href="/search" class="nav-item">🔍<br>Discover</a>
+    <a href="/upload" class="nav-item upload-btn">+</a>
+    <a href="/inbox" class="nav-item">📥<br>Inbox</a>
+    <a href="/profile" class="nav-item active">👤<br>Me</a>
+</div>
+
+<script>
+function showTab(tab){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'))
+    document.querySelectorAll('.video-grid').forEach(g=>g.style.display='none')
+    event.target.classList.add('active')
+    document.getElementById(tab).style.display='grid'
+}
+</script>
+{% endblock %}

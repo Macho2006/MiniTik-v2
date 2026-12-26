@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Creator Subscriptions | MiniTik{% endblock %}
+{% block content %}
+
+<style>
+.hub-page {
+    max-width: 1100px;
+    margin: 22px auto;
+    padding: 15px;
+    color: var(--text-color, #f5f5f5);
+}
+.hub-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:20px;
+}
+.hub-heading h1 { margin:0; font-size:25px; }
+.hub-heading p, .hub-note { color:#999; font-size:13px; line-height:1.6; }
+.hub-back {
+    background:#292929;
+    color:#fff;
+    padding:10px 14px;
+    border-radius:9px;
+    text-decoration:none;
+}
+.hub-stats {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+    gap:12px;
+    margin:20px 0;
+}
+.hub-stat, .hub-panel {
+    background:#181818;
+    border:1px solid #303030;
+    border-radius:13px;
+    padding:16px;
+}
+.hub-stat span { display:block; color:#aaa; font-size:13px; }
+.hub-stat strong { display:block; margin-top:8px; font-size:22px; overflow-wrap:anywhere; }
+.hub-panel { margin-top:18px; overflow:hidden; }
+.hub-panel h2 { margin:0 0 15px; font-size:18px; }
+.hub-table-wrap { overflow-x:auto; }
+.hub-table { width:100%; border-collapse:collapse; min-width:620px; font-size:14px; }
+.hub-table th, .hub-table td {
+    padding:12px 10px;
+    border-bottom:1px solid #303030;
+    text-align:left;
+    vertical-align:top;
+}
+.hub-table th { color:#aaa; }
+.hub-status {
+    display:inline-block;
+    background:#303030;
+    border-radius:20px;
+    padding:5px 9px;
+    font-size:12px;
+    text-transform:capitalize;
+}
+.hub-empty { text-align:center; padding:28px 12px; color:#aaa; }
+.hub-video-link { color:#fff; text-decoration:none; }
+.hub-note { margin-top:15px; }
+@media(max-width:600px) {
+    .hub-page { padding:12px; margin-top:12px; }
+    .hub-heading h1 { font-size:22px; }
+}
+</style>
+
+<div class="hub-page">
+    <div class="hub-heading">
+        <div>
+            <h1>👥 Subscriptions</h1>
+            <p>Subscriptions associated with your creator account.</p>
+        </div>
+        <a class="hub-back" href="/monetization">← Creator dashboard</a>
+    </div>
+
+    <div class="hub-stats">
+        <div class="hub-stat"><span>Active</span><strong>{{ totals.active_count or 0 }}</strong></div>
+        <div class="hub-stat"><span>Pending</span><strong>{{ totals.pending_count or 0 }}</strong></div>
+        <div class="hub-stat"><span>Cancelled</span><strong>{{ totals.cancelled_count or 0 }}</strong></div>
+        <div class="hub-stat"><span>Expired</span><strong>{{ totals.expired_count or 0 }}</strong></div>
+    </div>
+
+    <section class="hub-panel">
+        <h2>Subscription records</h2>
+        {% if subscriptions %}
+        <div class="hub-table-wrap">
+            <table class="hub-table">
+                <thead><tr>
+                    <th>Subscriber</th><th>Amount</th><th>Status</th>
+                    <th>Started</th><th>Expires</th>
+                </tr></thead>
+                <tbody>
+                {% for s in subscriptions %}
+                    <tr>
+                        <td>{{ s.subscriber_name or s.subscriber_username }}</td>
+                        <td>{{ "{:,.2f}".format(s.amount or 0) }} {{ s.currency or '' }}</td>
+                        <td><span class="hub-status">{{ s.status|capitalize }}</span></td>
+                        <td>{{ s.started_at.strftime('%d %b %Y') if s.started_at else '—' }}</td>
+                        <td>{{ s.expires_at.strftime('%d %b %Y') if s.expires_at else '—' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="hub-note">Showing up to 100 recent subscription records.</p>
+        {% else %}
+        <div class="hub-empty">No subscription records are available yet.</div>
+        {% endif %}
+    </section>
+
+    <p class="hub-note">This page reports existing database records. It does not create subscriptions, charge subscribers or process renewals.</p>
+</div>
+{% endblock %}

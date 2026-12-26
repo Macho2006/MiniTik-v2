@@ -1,0 +1,638 @@
+MINITIK-V2 PROJECT AUDIT
+Generated from the current local repository.
+File and keyword presence does not prove a feature works.
+
+========================================================================
+1. PROJECT FILE INVENTORY
+========================================================================
+.gitignore (296 bytes)
+base_before_tips_20261225_233432.html (11,440 bytes)
+buildozer.spec (18,263 bytes)
+chat.json (2 bytes)
+comments.json (2 bytes)
+creator_earnings_before_correction_20261225_232738.json (139 bytes)
+dms.json (2 bytes)
+following.json (113 bytes)
+follows.json (2 bytes)
+friend_requests.json (2 bytes)
+friends.json (2 bytes)
+likes.json (58 bytes)
+main.py (137,987 bytes)
+main.py.backup_batch4_20261225_232131 (68,784 bytes)
+main.py.before_ajax_comments (45,920 bytes)
+main.py.before_batch1_feeds_20261224_201957 (50,982 bytes)
+main.py.before_batch4_verified_earnings_20261225_231735 (67,843 bytes)
+main.py.before_block_feature (48,937 bytes)
+main.py.before_block_feed_filter (50,982 bytes)
+main.py.before_cover_upload (58,721 bytes)
+main.py.before_dm_block_protection (53,522 bytes)
+main.py.before_dm_route_protection (54,065 bytes)
+main.py.before_feed_block_filter_1798142684 (50,982 bytes)
+main.py.before_notif_upgrade (44,704 bytes)
+main.py.before_save_route (47,210 bytes)
+main.py.before_saved_page (48,282 bytes)
+main.py.before_saved_posts (46,386 bytes)
+main.py.before_sound_library_1798235792 (63,329 bytes)
+main.py.before_user_context_fix (45,634 bytes)
+main.py.before_video_cover (59,287 bytes)
+main_backup.py (44,403 bytes)
+main_before_admin_fix.py (43,890 bytes)
+main_before_auth_repair.py (44,133 bytes)
+main_before_ban_fix.py (44,087 bytes)
+main_before_batch4_hub_20261225_234708.py (72,758 bytes)
+main_before_csrf.py (44,133 bytes)
+main_before_editor.py (58,697 bytes)
+main_before_hashtag_page.py (56,810 bytes)
+main_before_hashtags.py (55,221 bytes)
+main_before_photo_editor.py (58,697 bytes)
+main_before_profile_story_ring.py (61,972 bytes)
+main_before_route_cleanup.py (44,042 bytes)
+main_before_signup_fix.py (43,595 bytes)
+main_before_story_indent_fix.py (63,267 bytes)
+main_before_story_publish.py (60,279 bytes)
+main_before_story_studio.dump.py (60,092 bytes)
+main_before_story_tracking_fix.py (63,151 bytes)
+main_before_supabase_dns_fix.py (63,275 bytes)
+main_before_tips_20261225_233432.py (70,793 bytes)
+main_before_video_editor.py (58,697 bytes)
+messages.json (588 bytes)
+minitik_36_tables_backup.dump (496,908 bytes)
+minitik_audio_studio_patch.py (13,088 bytes)
+minitik_batch10a.py (19,366 bytes)
+minitik_batch10b.py (8,354 bytes)
+minitik_batch10c1.py (20,704 bytes)
+minitik_batch10c10.py (27,927 bytes)
+minitik_batch10c2.py (7,860 bytes)
+minitik_batch10c3.py (14,639 bytes)
+minitik_batch10c4.py (5,269 bytes)
+minitik_batch10c5a.py (7,220 bytes)
+minitik_batch10c6a.py (2,360 bytes)
+minitik_batch10c7_inspect.py (1,548 bytes)
+minitik_batch10c7a.py (2,061 bytes)
+minitik_batch10c8a.py (10,220 bytes)
+minitik_batch10c8a_fix.py (10,717 bytes)
+minitik_batch10c9a.py (16,713 bytes)
+minitik_batch4_creator_hub.py (20,561 bytes)
+minitik_batch4_dashboard_patch.py (12,912 bytes)
+minitik_batch4_tips_patch.py (10,265 bytes)
+minitik_batch4_verified_earnings_patch.py (3,415 bytes)
+minitik_batch5_pro_studio.py (17,381 bytes)
+minitik_batch5_test.py (4,438 bytes)
+minitik_batch6a_live_foundation.py (16,522 bytes)
+minitik_batch6b_fix_order.py (1,157 bytes)
+minitik_batch6b_safety.py (5,221 bytes)
+minitik_batch6c_admin_reports.py (6,513 bytes)
+minitik_batch7_admin_overview.py (4,327 bytes)
+minitik_batch8a_moderation.py (9,718 bytes)
+minitik_batch8b_video_reports.py (10,828 bytes)
+minitik_batch8c_profile_reports.py (11,353 bytes)
+minitik_batch8d_comment_reports.py (10,266 bytes)
+minitik_batch9a.py (32,088 bytes)
+minitik_batch9b.py (12,983 bytes)
+minitik_batch9c.py (27,152 bytes)
+minitik_batch9d.py (14,288 bytes)
+minitik_before_new_tables.dump (433,143 bytes)
+minitik_before_story_type.dump (498,876 bytes)
+minitik_feed_patch.py (3,798 bytes)
+minitik_fix_10c1a.py (1,144 bytes)
+minitik_fix_database_startup.py (1,853 bytes)
+minitik_fix_story_indent.py (814 bytes)
+minitik_fix_story_tracking.py (715 bytes)
+minitik_fix_supabase_dns.py (764 bytes)
+minitik_profile_admin_button.py (2,124 bytes)
+minitik_profile_cover_patch.py (813 bytes)
+minitik_profile_tips_link.py (1,175 bytes)
+minitik_project_audit.py (5,579 bytes)
+minitik_sound_library_patch.py (20,438 bytes)
+minitik_story_ring_patch.py (6,643 bytes)
+minitik_tiktok_timeline_patch.py (5,287 bytes)
+notifications.json (2,752 bytes)
+nova_tables.sql (8,228 bytes)
+photo_editor.js.tmp (6,731 bytes)
+profile_before_tips_link_20261225_233910.html (7,013 bytes)
+requirements.txt (100 bytes)
+search.html (1,947 bytes)
+static/minitik_video_cropper.js (15,328 bytes)
+static/photo_editor.js (12,024 bytes)
+static/photo_editor_before_manual_crop.js (6,731 bytes)
+static/story_photo_editor.js (17,278 bytes)
+static/story_photo_editor_before_profile_redirect.js (8,363 bytes)
+static/story_photo_editor_before_publish.js (6,631 bytes)
+static/style.css (2,464 bytes)
+static/video_editor.js (36,666 bytes)
+static/video_editor.js.before_cover (5,786 bytes)
+static/video_editor.js.before_sound_library_1798235792 (27,911 bytes)
+static/video_editor.js.before_trim (2,526 bytes)
+static/video_editor_before_audio_studio_1798235178.js (20,250 bytes)
+static/video_editor_before_cors_fix.js (17,883 bytes)
+static/video_editor_before_export.js (8,515 bytes)
+static/video_editor_before_tiktok_timeline.js (17,920 bytes)
+static/video_editor_before_tiktok_timeline_1798234380.js (17,920 bytes)
+static/video_editor_before_tiktok_timeline_patch.js (17,920 bytes)
+templates/admin.html (13,523 bytes)
+templates/admin.html.before_sound_library_1798235792 (2,215 bytes)
+templates/base.html (12,755 bytes)
+templates/base.html.before_logout_move (11,701 bytes)
+templates/base.html.before_navigation_upgrade (11,637 bytes)
+templates/base.html.before_redesign (8,920 bytes)
+templates/base.html.before_saved_link (11,695 bytes)
+templates/base_before_batch4_hub_20261225_234708.html (11,486 bytes)
+templates/chat.html (2,326 bytes)
+templates/coins.html (1,214 bytes)
+templates/comments.html (31,484 bytes)
+templates/comments.html.before_ajax (1,243 bytes)
+templates/creator_analytics.html (4,182 bytes)
+templates/creator_subscriptions.html (4,027 bytes)
+templates/creator_tips.html (6,192 bytes)
+templates/creator_transactions.html (3,707 bytes)
+templates/creator_withdrawals.html (3,827 bytes)
+templates/dm_chat.html (3,722 bytes)
+templates/dm_inbox.html (3,947 bytes)
+templates/following.html (575 bytes)
+templates/friends.html (1,914 bytes)
+templates/inbox.html (3,403 bytes)
+templates/index.html (31,331 bytes)
+templates/index.html.before_bookmark_button (16,065 bytes)
+templates/index.html.before_feed_upgrade (11,316 bytes)
+templates/index.html.before_fullscreen_fix (11,498 bytes)
+templates/index.html.before_long_press_saved (18,132 bytes)
+templates/index.html.before_nav_fix (11,473 bytes)
+templates/index.html.before_professional_buttons (11,740 bytes)
+templates/index.html.before_saved_posts (16,065 bytes)
+templates/index.html.before_sound_toggle (10,028 bytes)
+templates/index.html.before_user_context_fix (11,480 bytes)
+templates/index_before_hashtags.html (18,945 bytes)
+templates/live_studio.html (6,482 bytes)
+templates/loading.html (663 bytes)
+templates/login.html (2,117 bytes)
+templates/monetization.html (6,312 bytes)
+templates/monetization.html.backup_batch4_20261225_232131 (4,858 bytes)
+templates/notifications.html (1,820 bytes)
+templates/pro_studio.html (9,116 bytes)
+templates/profile.html (19,960 bytes)
+templates/profile.html.before_block_feature (6,045 bytes)
+templates/profile_before_batch4_hub_20261225_234708.html (7,136 bytes)
+templates/profile_before_story_link_fix.html (6,401 bytes)
+templates/profile_before_story_ring.html (6,408 bytes)
+templates/profile_before_video_cover_fix.html (6,980 bytes)
+templates/report_comment.html (7,684 bytes)
+templates/report_content.html (3,444 bytes)
+templates/report_profile.html (3,744 bytes)
+templates/saved.html (3,666 bytes)
+templates/search.html (11,406 bytes)
+templates/search_results.html (4,202 bytes)
+templates/settings.html (2,677 bytes)
+templates/settings.html.before_logout (2,344 bytes)
+templates/signup.html (12,012 bytes)
+templates/stories.html (1,664 bytes)
+templates/story_studio.html (16,195 bytes)
+templates/story_studio_before_photo_editor.html (2,765 bytes)
+templates/story_studio_before_publish.html (4,593 bytes)
+templates/story_upload.html (450 bytes)
+templates/support.html (2,124 bytes)
+templates/trending.html (528 bytes)
+templates/upload.html (17,174 bytes)
+templates/upload.html.before_video_editor (16,862 bytes)
+templates/upload_before_connecting_editor.html (14,908 bytes)
+templates/upload_before_editor.html (10,913 bytes)
+templates/upload_before_js_connection.html (14,941 bytes)
+templates/upload_before_photo_editor.html (10,913 bytes)
+templates/upload_before_redesign.html (6,458 bytes)
+templates/upload_story.html (2,239 bytes)
+templates/view_story.html (3,062 bytes)
+templates/view_story_before_view_tracking.html (2,975 bytes)
+templates/withdraw.html (1,756 bytes)
+users.json (342 bytes)
+videos.json (1,080 bytes)
+
+========================================================================
+2. FLASK ROUTES
+========================================================================
+'/signup', methods=['GET', 'POST']  ->  signup
+'/login', methods=['GET', 'POST']  ->  login
+'/logout', methods=['POST']  ->  logout
+'/whoami'  ->  whoami
+'/settings', methods=['GET', 'POST']  ->  settings
+'/') @app.route('/foryou'  ->  index
+'/hashtag/<tag>'  ->  hashtag_page
+'/following'  ->  following_feed
+'/trending'  ->  trending
+'/saved'  ->  saved_posts_page
+'/profile'  ->  my_profile_redirect
+'/profile/'  ->  my_profile_redirect_slash
+'/profile/<username>'  ->  profile
+'/block/<username>', methods=['POST']  ->  toggle_block
+'/follow/<username>', methods=['POST']  ->  follow
+'/follow_ajax/<username>', methods=['POST']  ->  follow_ajax
+'/upload', methods=['GET', 'POST']  ->  upload
+'/story/studio'  ->  story_studio
+'/story/studio/publish', methods=['POST']  ->  story_studio_publish
+'/story/upload', methods=['GET', 'POST']  ->  story_upload
+'/story/<int:story_id>'  ->  view_story
+'/like/<int:video_id>', methods=['POST']  ->  like
+'/save/<int:video_id>', methods=['POST']  ->  save_post
+'/comment/<int:video_id>', methods=['POST']  ->  comment
+'/comments_page/<int:video_id>'  ->  comments_page
+'/comment/<int:comment_id>/edit', methods=['POST']  ->  edit_comment
+'/comment/<int:comment_id>/delete', methods=['POST']  ->  delete_comment
+'/comment/<int:comment_id>/pin', methods=['POST']  ->  pin_comment
+'/comment/<int:comment_id>/like', methods=['POST']  ->  comment_like
+'/comment/<int:comment_id>/reply', methods=['POST']  ->  comment_reply
+'/search'  ->  search
+'/dm_inbox'  ->  dm_inbox
+'/inbox'  ->  inbox
+'/dm/<username>', methods=['GET', 'POST']  ->  dm_chat
+'/friends'  ->  friends
+'/following_list') # FIXED: Renamed from /following to avoid conflict @login_required def following_list(): # FIXED: Function name was 'following' conn = get_db(); c = conn.cursor() c.execute("SELECT u.* FROM users u JOIN following f ON u.username=f.following WHERE f.follower=%s", (current_user.username,)) following = c.fetchall() conn.close() return render_template('following.html', users=following) @app.route('/notifications'  ->  notifications
+'/notifications/mark-read', methods=['POST']  ->  mark_notifications_read
+'/admin'  ->  admin
+'/admin/reports/<int:report_id>/action', methods=['POST']  ->  admin_general_report_action
+'/admin/sounds/add', methods=['POST']  ->  admin_add_sound
+'/admin/sounds/<int:sound_id>/toggle', methods=['POST']  ->  admin_toggle_sound
+'/api/sounds'  ->  api_sound_library
+'/admin/ban/<username>', methods=['POST']  ->  ban_user
+'/admin/verify/<username>', methods=['POST']  ->  verify_user
+'/admin/delete_video/<int:video_id>', methods=['POST']  ->  delete_video
+'/admin/live-reports/<int:report_id>/action', methods=['POST']  ->  admin_live_report_action
+'/support', methods=['GET', 'POST']  ->  support
+'/dm_send/<username>', methods=['POST']  ->  dm_send
+'/dm_get/<username>'  ->  dm_get
+'/api/notifications_count'  ->  notifications_count
+'/api/notifications'  ->  api_notifications
+'/api/feed'  ->  api_feed
+'/report/user/<username>', methods=['GET', 'POST']  ->  report_profile
+'/report/video/<int:video_id>', methods=['GET', 'POST']  ->  report_video
+'/report/comment/<int:comment_id>', methods=['GET', 'POST']  ->  report_comment
+'/video/<int:video_id>'  ->  single_video
+'/monetization'  ->  monetization
+'/creator/tips'  ->  creator_tips
+'/coins'  ->  coins
+'/buy_coins', methods=['POST']  ->  buy_coins
+'/withdraw', methods=['GET', 'POST']  ->  withdraw
+'/creator/subscriptions'  ->  creator_subscriptions
+'/creator/withdrawals'  ->  creator_withdrawals
+'/pro'  ->  pro_studio
+'/pro/toggle', methods=['POST']  ->  pro_studio_toggle
+'/creator/analytics'  ->  creator_analytics
+'/creator/transactions'  ->  creator_transactions
+'/live/studio'  ->  live_studio
+'/live/create', methods=['POST']  ->  live_create
+'/live/<int:live_id>/cancel', methods=['POST']  ->  live_cancel
+'/live/<int:live_id>/report', methods=['POST']  ->  live_report
+
+========================================================================
+3. HTML TEMPLATES
+========================================================================
+templates/admin.html
+templates/admin.html.before_sound_library_1798235792
+templates/base.html
+templates/base.html.before_logout_move
+templates/base.html.before_navigation_upgrade
+templates/base.html.before_redesign
+templates/base.html.before_saved_link
+templates/base_before_batch4_hub_20261225_234708.html
+templates/chat.html
+templates/coins.html
+templates/comments.html
+templates/comments.html.before_ajax
+templates/creator_analytics.html
+templates/creator_subscriptions.html
+templates/creator_tips.html
+templates/creator_transactions.html
+templates/creator_withdrawals.html
+templates/dm_chat.html
+templates/dm_inbox.html
+templates/following.html
+templates/friends.html
+templates/inbox.html
+templates/index.html
+templates/index.html.before_bookmark_button
+templates/index.html.before_feed_upgrade
+templates/index.html.before_fullscreen_fix
+templates/index.html.before_long_press_saved
+templates/index.html.before_nav_fix
+templates/index.html.before_professional_buttons
+templates/index.html.before_saved_posts
+templates/index.html.before_sound_toggle
+templates/index.html.before_user_context_fix
+templates/index_before_hashtags.html
+templates/live_studio.html
+templates/loading.html
+templates/login.html
+templates/monetization.html
+templates/monetization.html.backup_batch4_20261225_232131
+templates/notifications.html
+templates/pro_studio.html
+templates/profile.html
+templates/profile.html.before_block_feature
+templates/profile_before_batch4_hub_20261225_234708.html
+templates/profile_before_story_link_fix.html
+templates/profile_before_story_ring.html
+templates/profile_before_video_cover_fix.html
+templates/report_comment.html
+templates/report_content.html
+templates/report_profile.html
+templates/saved.html
+templates/search.html
+templates/search_results.html
+templates/settings.html
+templates/settings.html.before_logout
+templates/signup.html
+templates/stories.html
+templates/story_studio.html
+templates/story_studio_before_photo_editor.html
+templates/story_studio_before_publish.html
+templates/story_upload.html
+templates/support.html
+templates/trending.html
+templates/upload.html
+templates/upload.html.before_video_editor
+templates/upload_before_connecting_editor.html
+templates/upload_before_editor.html
+templates/upload_before_js_connection.html
+templates/upload_before_photo_editor.html
+templates/upload_before_redesign.html
+templates/upload_story.html
+templates/view_story.html
+templates/view_story_before_view_tracking.html
+templates/withdraw.html
+
+========================================================================
+4. STATIC ASSETS
+========================================================================
+static/minitik_video_cropper.js
+static/photo_editor.js
+static/photo_editor_before_manual_crop.js
+static/story_photo_editor.js
+static/story_photo_editor_before_profile_redirect.js
+static/story_photo_editor_before_publish.js
+static/style.css
+static/video_editor.js
+static/video_editor.js.before_cover
+static/video_editor.js.before_sound_library_1798235792
+static/video_editor.js.before_trim
+static/video_editor_before_audio_studio_1798235178.js
+static/video_editor_before_cors_fix.js
+static/video_editor_before_export.js
+static/video_editor_before_tiktok_timeline.js
+static/video_editor_before_tiktok_timeline_1798234380.js
+static/video_editor_before_tiktok_timeline_patch.js
+
+========================================================================
+5. DATABASE TABLES FOUND IN SOURCE
+========================================================================
+analytics_events
+appeals
+blocks
+coins
+comment_likes
+comment_replies
+comments
+creator_earnings
+feature_flags
+follow_requests
+following
+friends
+hashtags
+likes
+live_comments
+live_reports
+live_sessions
+live_viewers
+mentions
+messages
+moderation_actions
+mutes
+notifications
+pages
+pinned_comments
+post_hashtags
+reports
+saved_posts
+shares
+sound_library
+stories
+story_replies
+story_views
+subscriptions
+support_tickets
+tips
+transactions
+users
+video_views
+videos
+withdrawals
+
+========================================================================
+6. TODO / PLACEHOLDER MARKERS
+========================================================================
+search.html:17: <input type="text" name="q" value="{{ q }}" placeholder="Search users or videos..." class="search-bar">
+minitik_sound_library_patch.py:244: placeholder="e.g. Afrobeat Bounce"
+minitik_sound_library_patch.py:249: placeholder="Artist or creator name"
+minitik_sound_library_patch.py:319: placeholder="Search sounds or artists..."
+minitik_batch4_dashboard_patch.py:292: placeholder="Amount in USD" required>
+minitik_batch4_dashboard_patch.py:301: placeholder="Bank Name | Account Number | Account Name">
+minitik_batch4_dashboard_patch.py:304: placeholder="USDT TRC20 Wallet Address" style="display:none">
+minitik_batch4_dashboard_patch.py:339: #monetization-placeholder {
+profile_before_tips_link_20261225_233910.html:74: <a href="/pro" class="tool-btn" onclick="alert('Coming Soon')">📊 Pro Mode</a>
+profile_before_tips_link_20261225_233910.html:76: <a href="/go_live" class="tool-btn" onclick="alert('Coming Soon')">🔴 Go Live</a>
+profile_before_tips_link_20261225_233910.html:116: <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+minitik_batch5_pro_studio.py:41: 'onclick="alert(\'Coming Soon\')">📊 Pro Mode</a>'
+minitik_batch5_pro_studio.py:45: raise SystemExit("STOP: Expected Pro Mode placeholder was not found.")
+minitik_batch5_pro_studio.py:103: # 3. Replace the placeholder Pro Mode link.
+minitik_batch5_pro_studio.py:106: 'onclick="alert(\'Coming Soon\')">📊 Pro Mode</a>'
+minitik_batch5_pro_studio.py:583: "Go Live placeholder preserved": 'href="/go_live"' in PROFILE.read_text(),
+minitik_batch6a_live_foundation.py:320: # Replace only the original placeholder link.
+minitik_batch6a_live_foundation.py:321: old_link = '<a href="/go_live" class="tool-btn" onclick="alert(\'Coming Soon\')">🔴 Go Live</a>'
+minitik_batch6a_live_foundation.py:325: raise SystemExit("STOP: Go Live placeholder changed unexpectedly.")
+minitik_batch6a_live_foundation.py:512: placeholder="What are you going live about?"
+minitik_batch6a_live_foundation.py:519: placeholder="Tell your audience what to expect..."></textarea>
+minitik_batch8b_video_reports.py:318: placeholder="Explain your concern briefly..."></textarea>
+minitik_batch8c_profile_reports.py:343: placeholder="Explain your concern briefly..."></textarea>
+minitik_batch8d_comment_reports.py:341: placeholder="Explain your concern briefly..."></textarea>
+minitik_batch9a.py:678: placeholder="Share your thoughts..."
+minitik_batch9a.py:747: placeholder="Write a reply..."
+minitik_batch9a.py:871: replyInput.placeholder = 'Write a reply...';
+minitik_batch9d.py:362: placeholder="Explain your concern briefly...">{{ report_details or '' }}</textarea>
+minitik_batch10a.py:396: .profile-video-placeholder {
+minitik_batch10a.py:410: .profile-video-placeholder strong {
+minitik_batch10a.py:414: .profile-video-placeholder small {
+minitik_batch10a.py:638: <div class="profile-video-placeholder">
+minitik_batch10c1.py:294: .search-input::placeholder {
+minitik_batch10c1.py:477: .video-cover-placeholder {
+minitik_batch10c1.py:607: placeholder="Search creators, videos or #hashtags..."
+minitik_batch10c1.py:695: <div class="video-cover-placeholder">▶</div>
+minitik_batch10c9a.py:109: placeholder="Add a short message...">
+minitik_project_audit.py:110: r"\b(TODO|FIXME|XXX|NOT IMPLEMENTED|COMING SOON|"
+minitik_project_audit.py:111: r"PLACEHOLDER)\b",
+minitik_project_audit.py:121: section("6. TODO / PLACEHOLDER MARKERS", unfinished)
+static/video_editor.js:92: placeholder="Search sounds or artists..."
+templates/admin.html:102: placeholder="e.g. Afrobeat Bounce"
+templates/admin.html:107: placeholder="Artist or creator name"
+templates/chat.html:44: <input type="text" name="message" placeholder="Type a message..." required autocomplete="off">
+templates/comments.html:317: placeholder="Share your thoughts..."
+templates/comments.html:432: placeholder="Write a reply..."
+templates/comments.html:606: replyInput.placeholder = 'Write a reply...';
+templates/dm_chat.html:28: <input type="text" name="message" id="message-input" placeholder="Message..." autocomplete="off">
+templates/login.html:34: <input type="text" name="username" placeholder="Username" required autocomplete="username"><br> <!-- FIX 2: autocomplete -->
+templates/login.html:35: <input type="password" name="password" placeholder="Password" required autocomplete="current-password"><br>
+templates/monetization.html:98: placeholder="Amount in USD" required>
+templates/monetization.html:107: placeholder="Bank Name | Account Number | Account Name">
+templates/monetization.html:110: placeholder="USDT TRC20 Wallet Address" style="display:none">
+templates/monetization.html:145: #monetization-placeholder {
+templates/profile.html:420: .profile-video-placeholder {
+templates/profile.html:434: .profile-video-placeholder strong {
+templates/profile.html:438: .profile-video-placeholder small {
+templates/profile.html:667: <div class="profile-video-placeholder">
+templates/search.html:64: .search-input::placeholder {
+templates/search.html:247: .video-cover-placeholder {
+templates/search.html:377: placeholder="Search creators, videos or #hashtags..."
+templates/search.html:465: <div class="video-cover-placeholder">▶</div>
+templates/search_results.html:26: <input type="text" name="q" placeholder="Search users or videos..." value="{{ query }}">
+templates/settings.html:41: <textarea name="bio" placeholder="Write bio..." rows="3">{{ current_user.bio }}</textarea>
+templates/signup.html:35: <input name="username" placeholder="Username" required><br>
+templates/signup.html:37: <input name="email" type="email" placeholder="Email/Gmail" required><br>
+templates/signup.html:39: <input name="password" type="password" placeholder="Password" required><br>
+templates/support.html:33: <textarea name="issue" placeholder="Describe your issue... Account banned? Video not uploading? We got you" required></textarea><br><br>
+templates/upload.html:477: placeholder="Write something about your post..."></textarea>
+templates/upload.html:505: placeholder="Write something about your post..."></textarea>
+templates/withdraw.html:13: <input type="number" step="0.01" name="amount" placeholder="Amount in USD" required style="width:100%;padding:12px;background:#222;border:1px solid #333;border-radius:8px;color:#fff;margin:10px 0">
+templates/withdraw.html:20: <input type="text" name="bank" placeholder="Bank Name | Account Number | Account Name" style="width:100%;padding:12px;background:#222;border:1px solid #333;border-radius:8px;color:#fff;margin:10px 0">
+templates/withdraw.html:21: <input type="text" name="usdt" placeholder="USDT TRC20 Wallet Address" style="width:100%;padding:12px;background:#222;border:1px solid #333;border-radius:8px;color:#fff;margin:10px 0">
+templates/upload_before_redesign.html:87: <textarea name="caption" placeholder="Write a caption..."></textarea><br>
+templates/upload_before_redesign.html:104: <textarea name="caption" placeholder="Write a caption..."></textarea><br>
+templates/upload_before_editor.html:270: placeholder="Write something about your post..."></textarea>
+templates/upload_before_editor.html:304: placeholder="Write something about your post..."></textarea>
+templates/upload_before_photo_editor.html:270: placeholder="Write something about your post..."></textarea>
+templates/upload_before_photo_editor.html:304: placeholder="Write something about your post..."></textarea>
+templates/upload_before_connecting_editor.html:414: placeholder="Write something about your post..."></textarea>
+templates/upload_before_connecting_editor.html:442: placeholder="Write something about your post..."></textarea>
+templates/upload_before_js_connection.html:415: placeholder="Write something about your post..."></textarea>
+templates/upload_before_js_connection.html:443: placeholder="Write something about your post..."></textarea>
+templates/story_studio.html:416: maxlength="100" placeholder="Write something...">
+templates/story_studio.html:517: placeholder="Add a short message...">
+templates/profile_before_story_link_fix.html:63: <a href="/pro" class="tool-btn" onclick="alert('Coming Soon')">📊 Pro Mode</a>
+templates/profile_before_story_link_fix.html:65: <a href="/go_live" class="tool-btn" onclick="alert('Coming Soon')">🔴 Go Live</a>
+templates/profile_before_story_link_fix.html:105: <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+templates/story_studio_before_publish.html:141: maxlength="100" placeholder="Write something...">
+templates/profile_before_story_ring.html:63: <a href="/pro" class="tool-btn" onclick="alert('Coming Soon')">📊 Pro Mode</a>
+templates/profile_before_story_ring.html:65: <a href="/go_live" class="tool-btn" onclick="alert('Coming Soon')">🔴 Go Live</a>
+templates/profile_before_story_ring.html:105: <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+templates/profile_before_video_cover_fix.html:74: <a href="/pro" class="tool-btn" onclick="alert('Coming Soon')">📊 Pro Mode</a>
+templates/profile_before_video_cover_fix.html:76: <a href="/go_live" class="tool-btn" onclick="alert('Coming Soon')">🔴 Go Live</a>
+templates/profile_before_video_cover_fix.html:116: <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+templates/profile_before_batch4_hub_20261225_234708.html:77: <a href="/pro" class="tool-btn" onclick="alert('Coming Soon')">📊 Pro Mode</a>
+templates/profile_before_batch4_hub_20261225_234708.html:79: <a href="/go_live" class="tool-btn" onclick="alert('Coming Soon')">🔴 Go Live</a>
+templates/profile_before_batch4_hub_20261225_234708.html:119: <p style="text-align:center;padding:40px;color:#888">Liked videos coming soon</p>
+templates/live_studio.html:183: placeholder="What are you going live about?"
+templates/live_studio.html:190: placeholder="Tell your audience what to expect..."></textarea>
+templates/report_content.html:113: placeholder="Explain your concern briefly..."></textarea>
+templates/report_profile.html:117: placeholder="Explain your concern briefly..."></textarea>
+templates/report_comment.html:194: placeholder="Explain your concern briefly...">{{ report_details or '' }}</textarea>
+
+========================================================================
+7. FEATURE CODE SIGNALS (NOT COMPLETION CERTIFICATION)
+========================================================================
+Authentication and accounts: FOUND REFERENCES (login, signup, register, logout, password)
+Feed and video: FOUND REFERENCES (foryou, following, trending, video, upload)
+Stories: FOUND REFERENCES (story, story_studio, view_story)
+Profiles and social: FOUND REFERENCES (profile, follow, friend, block)
+Engagement: FOUND REFERENCES (like, comment, share, save, hashtag)
+Messaging and notifications: FOUND REFERENCES (message, chat, notification)
+Creator and monetization: FOUND REFERENCES (coin, tip, subscription, earning, withdraw, monetization)
+Moderation and administration: FOUND REFERENCES (admin, report, moderation, appeal, ban, verify, support)
+Editing tools: FOUND REFERENCES (photo_editor, video_editor, cropper, trim, cover, filter)
+Security and performance: FOUND REFERENCES (csrf, rate_limit, cache, index, security, session)
+
+========================================================================
+8. GIT STATUS
+========================================================================
+## main...origin/main
+ M main.py
+ M static/video_editor.js
+ M templates/admin.html
+ M templates/base.html
+ M templates/comments.html
+ M templates/inbox.html
+ M templates/index.html
+ M templates/monetization.html
+ M templates/profile.html
+ M templates/search.html
+ M templates/upload.html
+ M templates/view_story.html
+?? backups/
+?? main.py.backup_batch4_20261225_232131
+?? minitik_audio_studio_patch.py
+?? minitik_batch10a.py
+?? minitik_batch10b.py
+?? minitik_batch10c1.py
+?? minitik_batch10c10.py
+?? minitik_batch10c2.py
+?? minitik_batch10c3.py
+?? minitik_batch10c4.py
+?? minitik_batch10c5a.py
+?? minitik_batch10c6a.py
+?? minitik_batch10c7_inspect.py
+?? minitik_batch10c7a.py
+?? minitik_batch10c8a.py
+?? minitik_batch10c8a_fix.py
+?? minitik_batch10c9a.py
+?? minitik_batch4_creator_hub.py
+?? minitik_batch4_dashboard_patch.py
+?? minitik_batch4_tips_patch.py
+?? minitik_batch4_verified_earnings_patch.py
+?? minitik_batch5_pro_studio.py
+?? minitik_batch5_test.py
+?? minitik_batch6a_live_foundation.py
+?? minitik_batch6b_fix_order.py
+?? minitik_batch6b_safety.py
+?? minitik_batch6c_admin_reports.py
+?? minitik_batch7_admin_overview.py
+?? minitik_batch8a_moderation.py
+?? minitik_batch8b_video_reports.py
+?? minitik_batch8c_profile_reports.py
+?? minitik_batch8d_comment_reports.py
+?? minitik_batch9a.py
+?? minitik_batch9b.py
+?? minitik_batch9c.py
+?? minitik_batch9d.py
+?? minitik_feed_patch.py
+?? minitik_fix_10c1a.py
+?? minitik_fix_database_startup.py
+?? minitik_fix_story_indent.py
+?? minitik_fix_story_tracking.py
+?? minitik_fix_supabase_dns.py
+?? minitik_profile_admin_button.py
+?? minitik_profile_cover_patch.py
+?? minitik_profile_tips_link.py
+?? minitik_project_audit.py
+?? minitik_sound_library_patch.py
+?? minitik_story_ring_patch.py
+?? minitik_tiktok_timeline_patch.py
+?? static/minitik_video_cropper.js
+?? static/story_photo_editor.js
+?? templates/creator_analytics.html
+?? templates/creator_subscriptions.html
+?? templates/creator_tips.html
+?? templates/creator_transactions.html
+?? templates/creator_withdrawals.html
+?? templates/live_studio.html
+?? templates/monetization.html.backup_batch4_20261225_232131
+?? templates/pro_studio.html
+?? templates/report_comment.html
+?? templates/report_content.html
+?? templates/report_profile.html
+?? templates/story_studio.html
+
+========================================================================
+9. REQUIREMENTS
+========================================================================
+flask
+flask-session
+psycopg2-binary
+cloudinary
+gunicorn
+werkzeug
+Flask-Login
+
+Flask-WTF>=1.3.0,<2.0

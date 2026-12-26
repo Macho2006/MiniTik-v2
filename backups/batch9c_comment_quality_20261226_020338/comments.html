@@ -1,0 +1,685 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+.comment-page {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 15px 100px;
+    color: #f5f5fa;
+}
+.comment-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+.comment-heading h2 {
+    margin: 0;
+    font-size: 22px;
+}
+.comment-total {
+    color: #a99bff;
+    font-size: 14px;
+}
+.comment-video {
+    width: 100%;
+    max-height: 440px;
+    object-fit: contain;
+    background: #080810;
+    border-radius: 16px;
+}
+.comment-caption {
+    color: #d5d3df;
+    line-height: 1.6;
+    margin: 15px 0 20px;
+}
+.comment-compose {
+    display: flex;
+    gap: 9px;
+    margin: 20px 0;
+}
+.comment-compose input,
+.reply-form input {
+    min-width: 0;
+    flex: 1;
+    background: #171622;
+    border: 1px solid #302c42;
+    border-radius: 12px;
+    color: white;
+    padding: 12px;
+    outline: none;
+}
+.comment-compose input:focus,
+.reply-form input:focus {
+    border-color: #8870ff;
+}
+.comment-compose button,
+.reply-form button {
+    background: #8065f5;
+    color: white;
+    border: 0;
+    border-radius: 11px;
+    padding: 0 17px;
+    font-weight: 700;
+}
+.comment-compose button:disabled,
+.reply-form button:disabled,
+.comment-like:disabled {
+    opacity: .55;
+}
+.comment-status {
+    min-height: 18px;
+    color: #aaa4bd;
+    font-size: 12px;
+}
+.comment-card {
+    background: linear-gradient(145deg, #171622, #111019);
+    border: 1px solid #292638;
+    border-radius: 15px;
+    padding: 14px;
+    margin: 12px 0;
+}
+.comment-author {
+    font-weight: 700;
+    color: #f4f0ff;
+}
+.comment-time {
+    color: #858195;
+    font-size: 11px;
+    margin-left: 8px;
+}
+.comment-message {
+    color: #e0deea;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    margin: 10px 0;
+}
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    flex-wrap: wrap;
+}
+.comment-like,
+.comment-reply-toggle,
+.comment-report {
+    background: transparent;
+    border: 0;
+    color: #aaa5bd;
+    font-size: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    padding: 5px 0;
+}
+.comment-like.liked {
+    color: #a88dff;
+    font-weight: 700;
+}
+.comment-reply-toggle {
+    color: #a99bff;
+}
+.comment-report {
+    color: #aaa5bd;
+}
+.reply-form {
+    display: none;
+    gap: 8px;
+    margin-top: 12px;
+}
+.reply-form.visible {
+    display: flex;
+}
+.reply-list {
+    display: none;
+    margin: 12px 0 0 13px;
+    padding-left: 13px;
+    border-left: 2px solid #39304e;
+}
+.reply-list.expanded {
+    display: block;
+}
+.thread-toggle {
+    background: transparent;
+    border: 0;
+    color: #69d9e8;
+    font-size: 12px;
+    padding: 5px 0;
+    cursor: pointer;
+}
+.comment-sort-form {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 14px;
+    color: #aaa5bd;
+    font-size: 12px;
+}
+.comment-sort-form select {
+    background: #171622;
+    color: #eeeaff;
+    border: 1px solid #39304e;
+    border-radius: 9px;
+    padding: 8px 10px;
+}
+.reply-item {
+    background: #1d1b29;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 8px 0;
+}
+.reply-message {
+    color: #d8d5e5;
+    margin: 6px 0 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.reply-status {
+    color: #aaa4bd;
+    font-size: 11px;
+    margin-top: 7px;
+}
+@media(max-width:480px) {
+    .comment-page { padding: 15px 12px 90px; }
+    .comment-compose button { padding: 0 13px; }
+}
+</style>
+
+<div class="comment-page">
+
+    <div class="comment-heading">
+        <h2>Conversation</h2>
+        <span class="comment-total">
+            <span id="comment-count">{{ comments|length }}</span> comments
+        </span>
+    </div>
+
+    <form
+        class="comment-sort-form"
+        method="GET"
+        action="{{ url_for('comments_page', video_id=video['id']) }}">
+
+        <label for="comment-sort">Sort comments</label>
+        <select id="comment-sort" name="sort" onchange="this.form.submit()">
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>
+                Newest first
+            </option>
+            <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>
+                Oldest first
+            </option>
+        </select>
+    </form>
+
+    {% if video['type'] == 'image' %}
+        <img class="comment-video" src="{{ video['video'] }}" alt="Post">
+    {% else %}
+        <video
+            class="comment-video"
+            src="{{ video['video'] }}"
+            poster="{{ video['cover'] or '' }}"
+            controls
+            playsinline
+            preload="metadata">
+        </video>
+    {% endif %}
+
+    <p class="comment-caption">
+        <b>@{{ video['username'] }}</b>: {{ video['caption'] }}
+    </p>
+
+    <form
+        id="comment-form"
+        class="comment-compose"
+        method="POST"
+        action="/comment/{{ video['id'] }}">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}">
+
+        <input
+            name="comment"
+            id="comment-input"
+            maxlength="1000"
+            placeholder="Share your thoughts..."
+            required>
+
+        <button type="submit" id="comment-submit">Post</button>
+    </form>
+
+    <p id="comment-status" class="comment-status" role="status"></p>
+
+    <div id="comments-list">
+
+        {% for c in comments %}
+            {% set reaction = comment_reactions.get(c['id'], {}) %}
+            {% set replies = comment_replies.get(c['id'], []) %}
+
+            <article class="comment-card" data-comment-id="{{ c['id'] }}">
+
+                <div>
+                    <span class="comment-author">@{{ c['username'] }}</span>
+                    <span class="comment-time">
+                        {{ c['timestamp']|datetimeformat }}
+                    </span>
+                </div>
+
+                <p class="comment-message">{{ c['comment'] }}</p>
+
+                <div class="comment-actions">
+
+                    <button
+                        type="button"
+                        class="comment-like {% if reaction.get('liked', false) %}liked{% endif %}"
+                        data-comment-id="{{ c['id'] }}"
+                        data-liked="{{ 'true' if reaction.get('liked', false) else 'false' }}">
+                        <span class="like-symbol">
+                            {{ '♥' if reaction.get('liked', false) else '♡' }}
+                        </span>
+                        <span class="like-count">
+                            {{ reaction.get('count', 0) }}
+                        </span>
+                        Like
+                    </button>
+
+                    <button
+                        type="button"
+                        class="comment-reply-toggle">
+                        Reply
+                    </button>
+
+                    <button
+                        type="button"
+                        class="thread-toggle"
+                        data-reply-count="{{ replies|length }}">
+                        Replies ({{ replies|length }})
+                    </button>
+
+                    {% if c['username'] != current_user.username %}
+                        <a
+                            class="comment-report"
+                            href="{{ url_for('report_comment', comment_id=c['id']) }}">
+                            Report
+                        </a>
+                    {% endif %}
+
+                </div>
+
+                <form
+                    class="reply-form"
+                    data-comment-id="{{ c['id'] }}">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}">
+
+                    <input
+                        name="reply"
+                        maxlength="500"
+                        placeholder="Write a reply..."
+                        required>
+
+                    <button type="submit">Send</button>
+                </form>
+
+                <div class="reply-status" aria-live="polite"></div>
+
+                <div
+                    class="reply-list"
+                    data-reply-count="{{ replies|length }}">
+                    {% for r in replies %}
+                        <div class="reply-item">
+                            <span class="comment-author">@{{ r['username'] }}</span>
+                            <span class="comment-time">
+                                {{ r['timestamp']|datetimeformat }}
+                            </span>
+                            <p class="reply-message">{{ r['reply'] }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+            </article>
+
+        {% else %}
+            <p id="no-comments" style="color:#888;text-align:center;padding:25px">
+                No comments yet. Start the conversation!
+            </p>
+        {% endfor %}
+
+    </div>
+</div>
+
+<script>
+(function () {
+    const csrfToken =
+        document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    const list = document.getElementById('comments-list');
+    const commentForm = document.getElementById('comment-form');
+    const commentInput = document.getElementById('comment-input');
+    const commentButton = document.getElementById('comment-submit');
+    const commentStatus = document.getElementById('comment-status');
+    const commentCount = document.getElementById('comment-count');
+
+    function makeReplyElement(data) {
+        const item = document.createElement('div');
+        item.className = 'reply-item';
+
+        const author = document.createElement('span');
+        author.className = 'comment-author';
+        author.textContent = '@' + data.username;
+
+        const message = document.createElement('p');
+        message.className = 'reply-message';
+        message.textContent = data.reply;
+
+        item.append(author, message);
+        return item;
+    }
+
+    function makeCommentElement(data) {
+        const card = document.createElement('article');
+        card.className = 'comment-card';
+        card.dataset.commentId = data.id;
+
+        const author = document.createElement('span');
+        author.className = 'comment-author';
+        author.textContent = '@' + data.username;
+
+        const time = document.createElement('span');
+        time.className = 'comment-time';
+        time.textContent = new Date(
+            data.timestamp * 1000
+        ).toLocaleString();
+
+        const heading = document.createElement('div');
+        heading.append(author, time);
+
+        const message = document.createElement('p');
+        message.className = 'comment-message';
+        message.textContent = data.comment;
+
+        const actions = document.createElement('div');
+        actions.className = 'comment-actions';
+
+        const like = document.createElement('button');
+        like.type = 'button';
+        like.className = 'comment-like';
+        like.dataset.commentId = data.id;
+        like.dataset.liked = 'false';
+
+        const symbol = document.createElement('span');
+        symbol.className = 'like-symbol';
+        symbol.textContent = '♡';
+
+        const total = document.createElement('span');
+        total.className = 'like-count';
+        total.textContent = '0';
+
+        like.append(symbol, total, document.createTextNode(' Like'));
+
+        const replyToggle = document.createElement('button');
+        replyToggle.type = 'button';
+        replyToggle.className = 'comment-reply-toggle';
+        replyToggle.textContent = 'Reply';
+
+        const threadToggle = document.createElement('button');
+        threadToggle.type = 'button';
+        threadToggle.className = 'thread-toggle';
+        threadToggle.dataset.replyCount = '0';
+        threadToggle.textContent = 'Replies (0)';
+
+        const report = document.createElement('a');
+        report.className = 'comment-report';
+        report.href = '/report/comment/' + data.id;
+        report.textContent = 'Report';
+
+        actions.append(like, replyToggle, threadToggle, report);
+
+        const replyForm = document.createElement('form');
+        replyForm.className = 'reply-form';
+        replyForm.dataset.commentId = data.id;
+
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'csrf_token';
+        hidden.value = csrfToken;
+
+        const replyInput = document.createElement('input');
+        replyInput.name = 'reply';
+        replyInput.maxLength = 500;
+        replyInput.placeholder = 'Write a reply...';
+        replyInput.required = true;
+
+        const send = document.createElement('button');
+        send.type = 'submit';
+        send.textContent = 'Send';
+
+        replyForm.append(hidden, replyInput, send);
+
+        const status = document.createElement('div');
+        status.className = 'reply-status';
+
+        const replies = document.createElement('div');
+        replies.className = 'reply-list';
+        replies.dataset.replyCount = '0';
+
+        card.append(
+            heading,
+            message,
+            actions,
+            replyForm,
+            status,
+            replies
+        );
+
+        return card;
+    }
+
+    // Post a new top-level comment.
+    commentForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        const text = commentInput.value.trim();
+        if (!text) return;
+
+        commentButton.disabled = true;
+        commentStatus.textContent = 'Posting...';
+
+        try {
+            const response = await fetch(commentForm.action, {
+                method: 'POST',
+                body: new FormData(commentForm),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Could not post comment.');
+            }
+
+            document.getElementById('no-comments')?.remove();
+
+            list.prepend(makeCommentElement(data));
+
+            commentCount.textContent =
+                Number(commentCount.textContent) + 1;
+
+            commentInput.value = '';
+            commentStatus.textContent = 'Comment posted!';
+
+        } catch (error) {
+            commentStatus.textContent = error.message;
+        } finally {
+            commentButton.disabled = false;
+        }
+    });
+
+    // Event delegation handles both existing and newly added comments.
+    list.addEventListener('click', async function (event) {
+        const threadToggle = event.target.closest('.thread-toggle');
+
+        if (threadToggle) {
+            const card = threadToggle.closest('.comment-card');
+            const replyList = card.querySelector('.reply-list');
+            const count = Number(replyList.dataset.replyCount || 0);
+
+            replyList.classList.toggle('expanded');
+
+            threadToggle.textContent =
+                replyList.classList.contains('expanded')
+                    ? 'Hide replies (' + count + ')'
+                    : 'Replies (' + count + ')';
+
+            return;
+        }
+
+        const replyToggle = event.target.closest('.comment-reply-toggle');
+
+        if (replyToggle) {
+            const card = replyToggle.closest('.comment-card');
+            const form = card.querySelector('.reply-form');
+
+            form.classList.toggle('visible');
+
+            if (form.classList.contains('visible')) {
+                form.querySelector('input[name="reply"]').focus();
+            }
+            return;
+        }
+
+        const likeButton = event.target.closest('.comment-like');
+
+        if (!likeButton) return;
+
+        if (likeButton.disabled) return;
+
+        const card = likeButton.closest('.comment-card');
+        const commentId = likeButton.dataset.commentId;
+
+        const previousLiked = likeButton.dataset.liked === 'true';
+        const countElement = likeButton.querySelector('.like-count');
+        const symbol = likeButton.querySelector('.like-symbol');
+
+        const previousCount = Number(countElement.textContent);
+
+        // Optimistic update for a fast response.
+        const nextLiked = !previousLiked;
+
+        likeButton.dataset.liked = String(nextLiked);
+        likeButton.classList.toggle('liked', nextLiked);
+        symbol.textContent = nextLiked ? '♥' : '♡';
+        countElement.textContent = Math.max(
+            0,
+            previousCount + (nextLiked ? 1 : -1)
+        );
+
+        likeButton.disabled = true;
+
+        try {
+            const response = await fetch(
+                '/comment/' + commentId + '/like',
+                {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Reaction failed.');
+            }
+
+            likeButton.dataset.liked = String(data.liked);
+            likeButton.classList.toggle('liked', data.liked);
+            symbol.textContent = data.liked ? '♥' : '♡';
+            countElement.textContent = data.count;
+
+        } catch (error) {
+            likeButton.dataset.liked = String(previousLiked);
+            likeButton.classList.toggle('liked', previousLiked);
+            symbol.textContent = previousLiked ? '♥' : '♡';
+            countElement.textContent = previousCount;
+        } finally {
+            likeButton.disabled = false;
+        }
+    });
+
+    // Submit replies without reloading the page.
+    list.addEventListener('submit', async function (event) {
+        const form = event.target.closest('.reply-form');
+        if (!form) return;
+
+        event.preventDefault();
+
+        const input = form.querySelector('input[name="reply"]');
+        const button = form.querySelector('button');
+        const card = form.closest('.comment-card');
+        const status = card.querySelector('.reply-status');
+        const replyList = card.querySelector('.reply-list');
+
+        const text = input.value.trim();
+        if (!text) return;
+
+        button.disabled = true;
+        status.textContent = 'Sending...';
+
+        try {
+            const response = await fetch(
+                '/comment/' + form.dataset.commentId + '/reply',
+                {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Could not send reply.');
+            }
+
+            replyList.append(makeReplyElement(data));
+
+            const newReplyCount =
+                Number(replyList.dataset.replyCount || 0) + 1;
+
+            replyList.dataset.replyCount = String(newReplyCount);
+
+            const threadToggle = card.querySelector('.thread-toggle');
+
+            if (threadToggle) {
+                threadToggle.dataset.replyCount = String(newReplyCount);
+                replyList.classList.add('expanded');
+                threadToggle.textContent =
+                    'Hide replies (' + newReplyCount + ')';
+            }
+
+            input.value = '';
+            status.textContent = 'Reply sent!';
+
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+
+{% endblock %}

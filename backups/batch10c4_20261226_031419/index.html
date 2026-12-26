@@ -1,0 +1,1100 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+/* NUKE ALL OLD NAVS - THIS IS THE FIX FOR GHOST TEXT */
+header, .navbar, .header, .top-nav-transparent { display: none !important; }
+
+/* === TIKTOK TOP NAV - TRANSPARENT === */
+.top-nav-transparent {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    padding: calc(16px + env(safe-area-inset-top)) 10px 10px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4), transparent);
+    z-index: 999;
+    color: white;
+    font-weight: 600;
+    font-size: 17px;
+}
+.top-nav-transparent a {
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    position: relative;
+}
+.top-nav-transparent a.active {
+    color: white;
+    font-weight: 800;
+}
+.top-nav-transparent a.active::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: white;
+}
+
+/* === VIDEO FEED === */
+.video-feed {
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: contain;
+    background: #000;
+    padding-bottom: 0;
+}
+.video-item {
+    height: 100dvh;
+    min-height: 100dvh;
+    scroll-snap-align: start;
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* FIXED: 9:16 TIKTOK CROP */
+.video-container {
+    width: 100vw;
+    height: 100dvh;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+
+.sound-toggle {
+    position: absolute;
+    top: calc(65px + env(safe-area-inset-top));
+    right: 15px;
+    z-index: 12;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.65);
+    color: white;
+    border: 1px solid rgba(255,255,255,.35);
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.post-video {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 9/16;
+    object-fit: cover; /* crop instead of black bars */
+    background: #000;
+}
+
+.post-media {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 9/16;
+    object-fit: cover; /* crop images too */
+    background: #000;
+}
+
+
+/* ===== MINITIK PROFESSIONAL ACTION BUTTONS ===== */
+.side-actions {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 21px;
+    z-index: 10;
+    align-items: center;
+}
+
+.action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 52px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    text-shadow: 0 1px 5px rgba(0,0,0,.8);
+    transition: transform .2s ease;
+}
+
+.action-btn:active {
+    transform: scale(.88);
+}
+
+/* Professional SVG action icons */
+.action-icon {
+    width: 49px;
+    height: 49px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(15, 15, 15, .58);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: 0 5px 18px rgba(0,0,0,.28);
+    backdrop-filter: blur(12px);
+}
+
+.action-icon svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.action-count,
+.action-label {
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.like-btn {
+    font-size: 12px;
+}
+
+.like-btn .action-icon {
+    color: #fff;
+}
+
+.like-btn.liked .action-icon {
+    color: #ff326b;
+}
+
+.like-btn.liked .action-icon svg {
+    fill: #ff326b;
+    stroke: #ff326b;
+}
+
+.share-btn {
+    cursor: pointer;
+}
+
+.save-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+}
+
+.save-btn .action-icon {
+    color: #fff;
+}
+
+.save-btn.saved .action-icon {
+    color: #ffd54a;
+}
+
+.save-btn.saved .action-icon svg {
+    fill: #ffd54a;
+    stroke: #ffd54a;
+}
+
+
+
+.action-btn img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    object-fit: cover;
+    box-shadow: 0 3px 14px rgba(0,0,0,.4);
+}
+
+.action-btn:not(:first-child) {
+    line-height: 1.2;
+}
+
+.like-btn {
+    color: #fff;
+    font-size: 29px;
+    text-decoration: none;
+    transition: transform .2s ease, color .2s ease;
+}
+
+.like-btn.liked {
+    color: #ff326b;
+    transform: scale(1.18);
+    text-shadow: 0 0 14px rgba(255,50,107,.6);
+}
+
+.follow-btn-side,
+.follow-btn-info {
+    background: linear-gradient(135deg,#ff326b,#ff0050);
+    color: white;
+    border: 0;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(255,0,80,.25);
+}
+
+.follow-btn-side {
+    display: block;
+    width: 68px;
+    margin-top: 5px;
+}
+
+.follow-btn-side.following,
+.follow-btn-info.following {
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.35);
+}
+
+.action-btn:focus-visible,
+.follow-btn-side:focus-visible,
+.follow-btn-info:focus-visible {
+    outline: 2px solid #00f2ea;
+    outline-offset: 4px;
+}
+
+.new-videos-banner{display:none;background:#ff0050;color:#fff;text-align:center;padding:12px;font-weight:600;position:fixed;top:calc(50px + env(safe-area-inset-top));left:0;right:0;z-index:999;cursor:pointer}
+
+.video-info { 
+    position: absolute; 
+    bottom: calc(90px + env(safe-area-inset-bottom));
+    left: 15px; 
+    right: 80px; 
+    z-index:10;
+    color: #fff;
+}
+.video-info .user-row{display:flex;align-items:center;gap:10px}
+.video-info p{ text-shadow: 0 0 3px rgba(0,0,0,0.8); margin: 4px 0; }
+
+body { padding-bottom: 0 !important; margin:0; background:#000 }
+
+/* Mobile feed: reserve space for MiniTik bottom navigation */
+@media (max-width: 600px) {
+    .video-feed {
+        height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+        padding-bottom: 0;
+    }
+
+    .video-item,
+    .video-container {
+        height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+        min-height: calc(100dvh - 65px - env(safe-area-inset-bottom));
+    }
+}
+
+
+/* ===== MINITIK BATCH 10C2: HASHTAG DISCOVERY ===== */
+.hashtag-hero {
+    position: relative;
+    margin: 12px auto 14px;
+    width: calc(100% - 28px);
+    max-width: 680px;
+    padding: 20px;
+    box-sizing: border-box;
+    border: 1px solid rgba(151, 111, 255, .28);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(0,242,234,.13), transparent 42%),
+        linear-gradient(135deg, #17132b, #0b1020 75%);
+    color: #fff;
+    box-shadow: 0 12px 35px rgba(0,0,0,.25);
+}
+.hashtag-kicker {
+    color: #a99aff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.hashtag-title {
+    margin: 8px 0 5px;
+    font-size: clamp(27px, 7vw, 38px);
+    line-height: 1.1;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+    background: linear-gradient(90deg, #fff, #b9a7ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.hashtag-description {
+    margin: 0;
+    color: #a9afc4;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.hashtag-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 17px;
+}
+.hashtag-count {
+    color: #e4e0ff;
+    font-size: 12px;
+    font-weight: 700;
+}
+.hashtag-links {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+.hashtag-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(180,160,255,.28);
+    background: rgba(255,255,255,.06);
+    color: #eeeaff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 750;
+    transition: background .18s ease, transform .18s ease;
+}
+.hashtag-link.primary {
+    background: linear-gradient(110deg, #7654ed, #5740c8);
+    border-color: transparent;
+    color: white;
+}
+.hashtag-link:active {
+    transform: scale(.96);
+}
+.top-nav-transparent.hashtag-hidden {
+    display: none !important;
+}
+.video-feed.hashtag-feed {
+    height: calc(100dvh - 180px);
+    min-height: 260px;
+}
+.hashtag-feed .video-item,
+.hashtag-feed .video-container {
+    height: calc(100dvh - 180px);
+    min-height: 260px;
+}
+.hashtag-empty {
+    width: calc(100% - 36px);
+    max-width: 440px;
+    min-height: 250px;
+    margin: 20px auto;
+    padding: 28px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid rgba(151,111,255,.22);
+    border-radius: 22px;
+    background: linear-gradient(145deg, #17152a, #0c1020);
+    color: white;
+}
+.hashtag-empty-icon {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    border-radius: 19px;
+    background: rgba(126,91,255,.16);
+    color: #b9a7ff;
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+.hashtag-empty h3 {
+    margin: 0 0 8px;
+    font-size: 19px;
+}
+.hashtag-empty p {
+    color: #a9afc4;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+}
+@media (max-width: 600px) {
+    .hashtag-hero {
+        margin-top: 8px;
+        padding: 17px;
+    }
+    .video-feed.hashtag-feed {
+        height: calc(100dvh - 180px - env(safe-area-inset-bottom));
+    }
+    .hashtag-feed .video-item,
+    .hashtag-feed .video-container {
+        height: calc(100dvh - 180px - env(safe-area-inset-bottom));
+        min-height: 240px;
+    }
+}
+
+/* ===== MINITIK BATCH 10C3: TRENDING DISCOVERY ===== */
+.trending-discovery {
+    position: fixed;
+    z-index: 998;
+    top: calc(105px + env(safe-area-inset-top));
+    left: 12px;
+    width: calc(100% - 24px);
+    max-width: 680px;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.trending-sort {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px 1px 7px;
+    pointer-events: auto;
+}
+
+.trending-sort::-webkit-scrollbar,
+.trending-tag-list::-webkit-scrollbar,
+.trending-creator-list::-webkit-scrollbar {
+    display: none;
+}
+
+.trending-sort a {
+    flex: 0 0 auto;
+    padding: 8px 13px;
+    border: 1px solid rgba(255,255,255,.19);
+    border-radius: 30px;
+    color: #f0efff;
+    background: rgba(12,13,25,.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 750;
+    transition: background .18s ease, border-color .18s ease;
+}
+
+.trending-sort a.active {
+    color: white;
+    border-color: rgba(160,128,255,.8);
+    background: linear-gradient(110deg, #6845d8, #4430a0);
+}
+
+.trending-explore {
+    width: fit-content;
+    max-width: 100%;
+    pointer-events: auto;
+}
+
+.trending-explore summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 24px;
+    color: white;
+    background: rgba(12,13,25,.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+}
+
+.trending-explore summary::-webkit-details-marker {
+    display: none;
+}
+
+.trending-explore[open] summary {
+    border-color: rgba(160,128,255,.65);
+}
+
+.trending-explore-panel {
+    width: min(580px, calc(100vw - 24px));
+    max-height: 230px;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding: 13px;
+    border: 1px solid rgba(151,111,255,.27);
+    border-radius: 17px;
+    background: rgba(10,12,25,.96);
+    box-shadow: 0 14px 35px rgba(0,0,0,.38);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-sizing: border-box;
+}
+
+.trending-panel-heading {
+    margin: 2px 0 9px;
+    color: #c7c4dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+
+.trending-tag-list,
+.trending-creator-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 5px;
+}
+
+.trending-tag-chip {
+    flex: 0 0 auto;
+    padding: 8px 11px;
+    border: 1px solid rgba(151,111,255,.25);
+    border-radius: 22px;
+    color: #e6ddff;
+    background: rgba(126,91,255,.13);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.trending-tag-chip small {
+    display: block;
+    margin-top: 3px;
+    color: #9fa5bd;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.trending-creator {
+    flex: 0 0 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 4px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 13px;
+    color: white;
+    background: rgba(255,255,255,.045);
+    text-decoration: none;
+    text-align: center;
+    overflow: hidden;
+}
+
+.trending-creator img {
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(155,125,255,.8);
+}
+
+.trending-creator-name {
+    max-width: 82px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.trending-creator-meta {
+    color: #a8acc0;
+    font-size: 9px;
+}
+
+.trending-discovery-empty {
+    color: #9fa5bd;
+    font-size: 12px;
+    padding: 5px 0 10px;
+}
+
+@media (max-width: 600px) {
+    .trending-discovery {
+        top: calc(105px + env(safe-area-inset-top));
+        left: 9px;
+        width: calc(100% - 18px);
+    }
+
+    .trending-sort a {
+        padding: 7px 11px;
+        font-size: 11px;
+    }
+
+    .trending-explore-panel {
+        max-height: 205px;
+    }
+}
+/* ===== END BATCH 10C3 TRENDING DISCOVERY ===== */
+
+/* Shared bottom navigation is provided by base.html. */
+</style>
+
+<!-- === TRANSPARENT TOP NAV === -->
+{% if tab != 'hashtag' %}
+<div class="top-nav-transparent">
+    <a href="/following" class="{{ 'active' if 'following' in request.path else '' }}">Following</a>
+    <a href="/foryou" class="{{ 'active' if 'foryou' in request.path or request.path == '/' else '' }}">For You</a>
+    <a href="/trending" class="{{ 'active' if 'trending' in request.path else '' }}">Trending</a>
+</div>
+{% endif %}
+
+
+{% if tab == 'trending' %}
+<section class="trending-discovery" aria-label="Trending discovery">
+    <nav class="trending-sort" aria-label="Sort trending videos">
+        <a href="{{ url_for('trending', sort='popular') }}"
+           class="{{ 'active' if trending_sort == 'popular' else '' }}">
+            Popular
+        </a>
+        <a href="{{ url_for('trending', sort='recent') }}"
+           class="{{ 'active' if trending_sort == 'recent' else '' }}">
+            Recent
+        </a>
+        <a href="{{ url_for('trending', sort='discussed') }}"
+           class="{{ 'active' if trending_sort == 'discussed' else '' }}">
+            Most discussed
+        </a>
+    </nav>
+
+    <details class="trending-explore">
+        <summary>✦ Explore topics &amp; creators</summary>
+        <div class="trending-explore-panel">
+            <h3 class="trending-panel-heading">Popular hashtags</h3>
+
+            {% if popular_tags %}
+            <div class="trending-tag-list">
+                {% for tag in popular_tags %}
+                <a class="trending-tag-chip"
+                   href="/hashtag/{{ tag.tag }}">
+                    #{{ tag.tag }}
+                    <small>{{ tag.video_count }} videos</small>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="trending-discovery-empty">
+                Hashtags will appear as creators publish videos.
+            </div>
+            {% endif %}
+
+            <h3 class="trending-panel-heading" style="margin-top:13px">
+                Suggested creators
+            </h3>
+
+            {% if suggested_creators %}
+            <div class="trending-creator-list">
+                {% for creator in suggested_creators %}
+                <a class="trending-creator"
+                   href="/profile/{{ creator.username }}">
+                    <img
+                        src="{{ creator.profile_pic or 'https://i.imgur.com/8Km9tLL.png' }}"
+                        alt=""
+                        loading="lazy"
+                    >
+                    <span class="trending-creator-name">
+                        @{{ creator.username }}
+                        {% if creator.verified %}✓{% endif %}
+                    </span>
+                    <span class="trending-creator-meta">
+                        {{ creator.followers or 0 }} followers
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="trending-discovery-empty">
+                No creator suggestions available yet.
+            </div>
+            {% endif %}
+        </div>
+    </details>
+</section>
+{% endif %}
+
+{% if tab == 'hashtag' %}
+<section class="hashtag-hero" aria-label="Hashtag discovery">
+    <div class="hashtag-kicker">MINITIK DISCOVER</div>
+    <h1 class="hashtag-title">#{{ hashtag }}</h1>
+    <p class="hashtag-description">
+        Explore videos and creators sharing content under this hashtag.
+    </p>
+    <div class="hashtag-meta">
+        <span class="hashtag-count">
+            {{ videos|length }} video{{ '' if videos|length == 1 else 's' }} found
+        </span>
+        <div class="hashtag-links">
+            <a class="hashtag-link" href="/search">Search</a>
+            <a class="hashtag-link primary" href="/trending">Discover</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<div class="new-videos-banner" id="new-banner">New videos available - Tap to refresh</div>
+
+<div class="video-feed{% if tab == 'hashtag' %} hashtag-feed{% endif %}" id="video-feed">
+{% if videos %}
+    {% for video in videos %}
+    <div class="video-item" data-id="{{video['id']}}">
+        <!-- VIDEO/IMAGE -->
+        <div class="video-container">
+            {% if video['type'] == 'image' %}
+                <img src="{{ video['video'] }}" class="post-media">
+            {% else %}
+                <video src="{{ video['video'] }}" poster="{{ video['cover'] or '' }}" autoplay loop muted playsinline class="post-video" preload="metadata"></video>
+                <button type="button" class="sound-toggle"
+                aria-label="Turn sound on"
+                onclick="toggleSound(this)">🔇</button>
+            {% endif %}
+        </div>
+
+        <!-- ONLY 1 SIDE ACTIONS BLOCK NOW -->
+        <div class="side-actions">
+            <div class="action-btn">
+                <a href="/profile/{{ video['username'] }}">
+                    <img src="{{ video['profile_pic']|default('https://i.imgur.com/8Km9tLL.png') }}">
+                </a>
+                {% if current_user.is_authenticated and video['username'] != current_user.username %}
+                <button class="follow-btn-side {{ 'following' if video['username'] in following else '' }}"
+                        onclick="toggleFollow('{{video['username']}}', this)">
+                    {{ 'Following' if video['username'] in following else 'Follow' }}
+                </button>
+                {% endif %}
+            </div>
+
+            <a href="#" class="action-btn like-btn {{ 'liked' if video['id'] in liked_video_ids else '' }}" data-id="{{video['id']}}" aria-label="Like">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
+                    </svg>
+                </span>
+                <span class="action-count">{{ video['likes'] }}</span>
+            </a>
+
+            <a href="/comments_page/{{ video['id'] }}" class="action-btn" aria-label="Comments">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>
+                    </svg>
+                </span>
+                <span class="action-count">{{ video['comment_count']|default(0) }}</span>
+            </a>
+
+            <button type="button"
+                    class="action-btn save-btn {{ 'saved' if video['id'] in saved_video_ids else '' }}"
+                    data-id="{{ video['id'] }}"
+                    onpointerdown="startSavePress(this)"
+                    onpointerup="cancelSavePress()"
+                    onpointerleave="cancelSavePress()"
+                    onpointercancel="cancelSavePress()"
+                    onclick="handleSaveClick(this)"
+                    oncontextmenu="return false"
+                    aria-label="Save post">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 3.75h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.75a1 1 0 0 1 1-1Z"/>
+                    </svg>
+                </span>
+                <span class="action-label">{{ 'Saved' if video['id'] in saved_video_ids else 'Save' }}</span>
+            </button>
+
+            <div class="action-btn share-btn" onclick="copyLink('{{video['id']}}')">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"/>
+                        <circle cx="6" cy="12" r="3"/>
+                        <circle cx="18" cy="19" r="3"/>
+                        <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/>
+                    </svg>
+                </span>
+                <span class="action-label">Share</span>
+            </div>
+
+            <!-- MINITIK BATCH 8B VIDEO REPORT BUTTON -->
+            <a href="/report/video/{{ video['id'] }}"
+               class="action-btn report-action"
+               aria-label="Report video">
+                <span class="action-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3 22 20H2L12 3Z"/>
+                        <path d="M12 9v5"/>
+                        <circle cx="12" cy="17" r=".7"/>
+                    </svg>
+                </span>
+                <span class="action-label">Report</span>
+            </a>
+            <!-- END MINITIK BATCH 8B VIDEO REPORT BUTTON -->
+
+        </div><div class="video-info">
+            <div class="user-row">
+                <p><b><a href="/profile/{{ video['username'] }}" style="color:#fff">@{{ video['username'] }}</a></b></p>
+                {% if current_user.is_authenticated and video['username'] != current_user.username %}
+                <button class="follow-btn-info {{ 'following' if video['username'] in following else '' }}" 
+                        onclick="toggleFollow('{{video['username']}}', this)">
+                    {{ 'Following' if video['username'] in following else 'Follow' }}
+                </button>
+                {% endif %}
+            </div>
+            <p>{{ video['caption'] | hashtag_links }}</p>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    {% if tab == 'hashtag' %}
+    <div class="hashtag-empty">
+        <div class="hashtag-empty-icon">#</div>
+        <h3>No videos under this hashtag yet</h3>
+        <p>
+            There are no videos to show here right now.
+            Explore other topics or search for another hashtag.
+        </p>
+        <div class="hashtag-links">
+            <a class="hashtag-link" href="/search">Search hashtags</a>
+            <a class="hashtag-link primary" href="/trending">Explore videos</a>
+        </div>
+    </div>
+    {% else %}
+    <div style="height:100vh;display:flex;align-items:center;justify-content:center">
+        <p style="text-align:center;color:#888">No posts yet. <a href="/upload" style="color:#ff0050">Upload first!</a></p>
+    </div>
+    {% endif %}
+{% endif %}
+</div>
+
+
+
+<script>
+const currentTab = window.location.pathname.includes('following') ? 'following' : 
+                   window.location.pathname.includes('trending') ? 'trending' : 'foryou';
+
+let lastId = Math.max(0, ...Array.from(document.querySelectorAll('.video-item')).map(v=>parseInt(v.dataset.id)||0));
+let newVideosBuffer = [];
+
+
+async function toggleFollow(username, btn){
+    const buttons = [...document.querySelectorAll('button[onclick*="' + username + '"]')];
+    const wasFollowing = btn.classList.contains('following');
+    const newStatus = !wasFollowing;
+
+    buttons.forEach(b => {
+        b.innerText = newStatus ? 'Following' : 'Follow';
+        b.classList.toggle('following', newStatus);
+        b.disabled = true;
+    });
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const res = await fetch(`/follow_ajax/${encodeURIComponent(username)}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken}
+        });
+        if (!res.ok) throw new Error('Follow request failed');
+        const data = await res.json();
+        const confirmed = data.status === 'followed';
+
+        buttons.forEach(b => {
+            b.innerText = confirmed ? 'Following' : 'Follow';
+            b.classList.toggle('following', confirmed);
+        });
+    } catch (e) {
+        buttons.forEach(b => {
+            b.innerText = wasFollowing ? 'Following' : 'Follow';
+            b.classList.toggle('following', wasFollowing);
+        });
+    } finally {
+        buttons.forEach(b => b.disabled = false);
+    }
+}
+
+let savePressTimer = null;
+
+function startSavePress(btn) {
+    if (btn.dataset.pending === '1') return;
+
+    btn.dataset.longPressed = '0';
+
+    clearTimeout(savePressTimer);
+    savePressTimer = setTimeout(() => {
+        btn.dataset.longPressed = '1';
+        window.location.href = '/saved';
+    }, 600);
+}
+
+function cancelSavePress() {
+    clearTimeout(savePressTimer);
+}
+
+function handleSaveClick(btn) {
+    if (btn.dataset.longPressed === '1') {
+        delete btn.dataset.longPressed;
+        return;
+    }
+
+    toggleSave(btn);
+}
+
+async function toggleSave(btn) {
+    if (btn.dataset.pending === '1') return;
+
+    const videoId = btn.dataset.id;
+    const wasSaved = btn.classList.contains('saved');
+    const label = btn.querySelector('.action-label');
+
+    btn.dataset.pending = '1';
+
+    // Update immediately for a responsive interface
+    btn.classList.toggle('saved', !wasSaved);
+    if (label) label.textContent = wasSaved ? 'Save' : 'Saved';
+
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const res = await fetch(`/save/${videoId}`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': csrfToken}
+        });
+
+        if (!res.ok) throw new Error('Save request failed');
+
+        const data = await res.json();
+        const confirmed = data.status === 'saved';
+
+        btn.classList.toggle('saved', confirmed);
+        if (label) label.textContent = confirmed ? 'Saved' : 'Save';
+    } catch (e) {
+        btn.classList.toggle('saved', wasSaved);
+        if (label) label.textContent = wasSaved ? 'Saved' : 'Save';
+    } finally {
+        delete btn.dataset.pending;
+    }
+}
+
+document.querySelectorAll('.like-btn').forEach(btn => {
+    btn.onclick = async (e) => {
+        e.preventDefault();
+        if (btn.dataset.pending === '1') return;
+
+        const videoId = btn.dataset.id;
+        const wasLiked = btn.classList.contains('liked');
+        const count = btn.querySelector('.action-count');
+        const oldCount = parseInt(count?.textContent || '0', 10);
+        const newLiked = !wasLiked;
+
+        btn.dataset.pending = '1';
+        btn.classList.toggle('liked', newLiked);
+        if (count) count.textContent = Math.max(0, oldCount + (newLiked ? 1 : -1));
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            const res = await fetch(`/like/${videoId}`, {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrfToken}
+            });
+            if (!res.ok) throw new Error('Like request failed');
+
+            const data = await res.json();
+            btn.classList.toggle('liked', data.status === 'liked');
+            if (count) count.textContent = data.likes;
+        } catch (e) {
+            btn.classList.toggle('liked', wasLiked);
+            if (count) count.textContent = oldCount;
+        } finally {
+            delete btn.dataset.pending;
+        }
+    };
+});
+
+const videos = document.querySelectorAll('.video-item video');
+
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        const video = entry.target;
+        const button = video.closest('.video-container')?.querySelector('.sound-toggle');
+
+        if (entry.isIntersecting) {
+            videos.forEach(other => {
+                if (other !== video) {
+                    other.pause();
+                    other.muted = true;
+                    const b = other.closest('.video-container')?.querySelector('.sound-toggle');
+                    if (b) {
+                        b.textContent = '🔇';
+                        b.setAttribute('aria-label', 'Turn sound on');
+                    }
+                }
+            });
+            video.play().catch(() => {});
+        } else {
+            video.pause();
+            video.currentTime = 0;
+            video.muted = true;
+            if (button) {
+                button.textContent = '🔇';
+                button.setAttribute('aria-label', 'Turn sound on');
+            }
+        }
+    });
+}, {threshold: 0.65});
+
+videos.forEach(video => {
+    video.muted = true;
+    observer.observe(video);
+});
+
+function toggleSound(button) {
+    const video = button.closest('.video-container')?.querySelector('video');
+    if (!video) return;
+
+    video.muted = !video.muted;
+    button.textContent = video.muted ? '🔇' : '🔊';
+    button.setAttribute('aria-label',
+        video.muted ? 'Turn sound on' : 'Turn sound off');
+}
+
+setInterval(async () => {
+    try{
+        const res = await fetch(`/api/feed?tab=${currentTab}&last_id=${lastId}`);
+        const newVideos = await res.json();
+        if(newVideos.length > 0){
+            newVideosBuffer = newVideos.concat(newVideosBuffer);
+            const banner = document.getElementById('new-banner');
+            banner.style.display = 'block';
+            banner.innerText = `${newVideosBuffer.length} new video${newVideosBuffer.length>1?'s':''} - Tap to refresh`;
+        }
+    }catch(e){}
+}, 5000);
+
+document.getElementById('new-banner').onclick = () => { location.reload(); }
+
+async function copyLink(videoId) {
+    const link = window.location.origin + '/video/' + videoId;
+
+    try {
+        await navigator.clipboard.writeText(link);
+        const button = document.querySelector(`.share-btn[onclick*="${videoId}"]`);
+        const label = button?.querySelector('.action-label');
+
+        if (label) {
+            const previous = label.textContent;
+            label.textContent = 'Copied!';
+            setTimeout(() => label.textContent = previous, 1200);
+        }
+    } catch (e) {
+        prompt('Copy this video link:', link);
+    }
+}
+</script>
+{% endblock %}

@@ -9,7 +9,152 @@ a.btn.blue { background:#00f5d4; color:#000; }
 .badge { background:#00f5d4; color:#000; padding:2px 8px; border-radius:10px; font-size:12px; }
 </style>
 
+
+<!-- ===== MINITIK BATCH 7 ADMIN OVERVIEW ===== -->
+<style>
+.m7-admin-overview {
+    margin: 20px 0 30px;
+}
+.m7-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 12px;
+}
+.m7-admin-card {
+    background: linear-gradient(145deg, #1d2035, #111321);
+    border: 1px solid #39365d;
+    border-radius: 15px;
+    padding: 17px 14px;
+    min-width: 0;
+}
+.m7-admin-card small {
+    color: #aaa8c1;
+    display: block;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+.m7-admin-card strong {
+    color: #f3efff;
+    font-size: 27px;
+    display: block;
+    overflow-wrap: anywhere;
+}
+.m7-admin-card span {
+    color: #a995ed;
+    font-size: 11px;
+}
+.m7-admin-overview h3 {
+    color: #c5b4ff;
+    margin-bottom: 14px;
+}
+</style>
+
+<section class="m7-admin-overview">
+    <h3>Platform Overview</h3>
+
+    <div class="m7-admin-grid">
+        <div class="m7-admin-card">
+            <small>Registered Users</small>
+            <strong>{{ dashboard_stats.total_users }}</strong>
+            <span>Accounts on MiniTik</span>
+        </div>
+
+        <div class="m7-admin-card">
+            <small>Uploaded Videos</small>
+            <strong>{{ dashboard_stats.total_videos }}</strong>
+            <span>Platform content</span>
+        </div>
+
+        <div class="m7-admin-card">
+            <small>Support Tickets</small>
+            <strong>{{ dashboard_stats.total_tickets }}</strong>
+            <span>All submitted tickets</span>
+        </div>
+
+        <div class="m7-admin-card">
+            <small>Open Live Reports</small>
+            <strong>{{ dashboard_stats.open_live_reports }}</strong>
+            <span>Awaiting review</span>
+        </div>
+
+        <div class="m7-admin-card">
+            <small>Live Sessions</small>
+            <strong>{{ dashboard_stats.total_live_sessions }}</strong>
+            <span>Recorded sessions</span>
+        </div>
+    </div>
+</section>
+<!-- ===== END MINITIK BATCH 7 ADMIN OVERVIEW ===== -->
+
 <h2 style="color:#ff0050">Admin Dashboard 👑</h2>
+
+
+<h3 style="margin-top:30px;color:#ff0050;">MiniTik Sound Library</h3>
+<p>Add original or properly licensed tracks for everyone to use in the video editor.</p>
+
+<form method="POST" action="/admin/sounds/add"
+      enctype="multipart/form-data"
+      style="background:#181818;padding:16px;border-radius:12px;margin:15px 0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>Sound title</label>
+    <input name="title" required maxlength="120"
+           placeholder="e.g. Afrobeat Bounce"
+           style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+
+    <label>Artist / creator</label>
+    <input name="artist" maxlength="120"
+           placeholder="Artist or creator name"
+           style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+
+    <label>Category</label>
+    <select name="category" required
+            style="display:block;width:100%;padding:11px;margin:7px 0 12px;">
+        <option value="Trending">Trending</option>
+        <option value="Afrobeats">Afrobeats</option>
+        <option value="Instrumentals">Instrumentals</option>
+        <option value="Chill">Chill</option>
+        <option value="Sound Effects">Sound Effects</option>
+        <option value="My Sounds">My Sounds</option>
+    </select>
+
+    <label>Audio file</label>
+    <input type="file" name="audio"
+           accept=".mp3,.wav,.ogg,.m4a,.aac,.webm,audio/*"
+           required style="display:block;width:100%;margin:8px 0 14px;">
+
+    <label>Optional cover image</label>
+    <input type="file" name="cover" accept="image/*"
+           style="display:block;width:100%;margin:8px 0 14px;">
+
+    <button type="submit"
+            style="background:#ff0050;color:white;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;">
+        Add sound to library
+    </button>
+</form>
+
+<h4>Uploaded sounds</h4>
+<table>
+<tr><th>Title</th><th>Artist</th><th>Category</th><th>Status</th><th>Action</th></tr>
+{% for s in sounds %}
+<tr>
+    <td>{{ s.title }}</td>
+    <td>{{ s.artist }}</td>
+    <td>{{ s.category }}</td>
+    <td>{{ 'Active' if s.is_active else 'Hidden' }}</td>
+    <td>
+        <form method="POST" action="/admin/sounds/{{ s.id }}/toggle">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">
+                {{ 'Hide' if s.is_active else 'Activate' }}
+            </button>
+        </form>
+    </td>
+</tr>
+{% else %}
+<tr><td colspan="5">No sounds have been uploaded yet.</td></tr>
+{% endfor %}
+</table>
 
 <h3>Users</h3>
 <table>
@@ -56,6 +201,205 @@ a.btn.blue { background:#00f5d4; color:#000; }
 </tr>
 {% endfor %}
 </table>
+
+
+
+<!-- ===== MINITIK BATCH 8A GENERAL MODERATION ===== -->
+<section style="
+    margin:28px 0;
+    padding:18px;
+    background:#15182a;
+    border:1px solid #6550a8;
+    border-radius:16px;
+">
+    <h3 style="color:#c5b4ff;margin-top:0;">
+        General Content Reports
+    </h3>
+    <p style="color:#b8b8c8;">
+        Review reports individually. Reviewing a report does not
+        automatically apply an account penalty or delete content.
+    </p>
+
+    <div style="overflow-x:auto;">
+        <table>
+            <tr>
+                <th>Report</th>
+                <th>Reporter</th>
+                <th>Target</th>
+                <th>Reason</th>
+                <th>Details</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+
+            {% for report in general_reports %}
+            <tr>
+                <td>#{{ report.id }}</td>
+                <td>
+                    {% if report.reporter_username %}
+                        @{{ report.reporter_username }}
+                    {% else %}
+                        Deleted account
+                    {% endif %}
+                </td>
+                <td>
+                    {{ report.target_type }} #{{ report.target_id }}
+                </td>
+                <td>{{ report.reason }}</td>
+                <td style="max-width:220px;overflow-wrap:anywhere;">
+                    {{ report.details or 'No additional details.' }}
+                </td>
+                <td>{{ report.status }}</td>
+                <td>
+                    <form method="POST"
+                          action="/admin/reports/{{ report.id }}/action"
+                          style="margin-bottom:6px;">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="review">
+                        <button class="btn blue" type="submit">
+                            Review
+                        </button>
+                    </form>
+
+                    <form method="POST"
+                          action="/admin/reports/{{ report.id }}/action"
+                          style="margin-bottom:6px;">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="resolve">
+                        <button class="btn blue" type="submit">
+                            Resolve
+                        </button>
+                    </form>
+
+                    <form method="POST"
+                          action="/admin/reports/{{ report.id }}/action">
+                        <input type="hidden" name="csrf_token"
+                               value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="dismiss">
+                        <button class="btn" type="submit">
+                            Dismiss
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">No pending general reports.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <h3 style="color:#c5b4ff;margin-top:28px;">
+        Recent Moderation History
+    </h3>
+
+    <div style="overflow-x:auto;">
+        <table>
+            <tr>
+                <th>Admin</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Reason</th>
+                <th>Date</th>
+            </tr>
+
+            {% for item in moderation_history %}
+            <tr>
+                <td>
+                    {% if item.admin_username %}
+                        @{{ item.admin_username }}
+                    {% else %}
+                        Unknown admin
+                    {% endif %}
+                </td>
+                <td>{{ item.action_type }}</td>
+                <td>{{ item.target_type }} #{{ item.target_id or '-' }}</td>
+                <td>{{ item.reason or '-' }}</td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No moderation actions recorded yet.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</section>
+<!-- ===== END MINITIK BATCH 8A GENERAL MODERATION ===== -->
+
+<!-- ===== MINITIK BATCH 6C LIVE REPORTS ===== -->
+<section style="
+    margin:28px 0;
+    padding:18px;
+    background:#171827;
+    border:1px solid #51418b;
+    border-radius:14px;
+">
+    <h3 style="color:#b9a2ff;margin-top:0;">
+        MiniTik Live — Open Reports
+    </h3>
+
+    <p style="color:#b8b8c8;">
+        Review submitted reports. A report alone does not automatically
+        establish a violation or justify an account penalty.
+    </p>
+
+    <table>
+        <tr>
+            <th>Report</th>
+            <th>Session</th>
+            <th>Reporter</th>
+            <th>Session owner</th>
+            <th>Reason</th>
+            <th>Details</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for report in live_reports %}
+        <tr>
+            <td>#{{ report.id }}</td>
+            <td>#{{ report.live_id }}</td>
+            <td>@{{ report.reporter_username }}</td>
+            <td>@{{ report.owner_username }}</td>
+            <td>{{ report.reason }}</td>
+            <td style="max-width:220px;overflow-wrap:anywhere;">
+                {{ report.details or 'No additional details.' }}
+            </td>
+            <td>
+                <form method="POST"
+                      action="/admin/live-reports/{{ report.id }}/action"
+                      style="display:inline-block;margin-bottom:6px;">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="review">
+                    <button class="btn blue" type="submit">
+                        Mark reviewed
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="/admin/live-reports/{{ report.id }}/action"
+                      style="display:inline-block;">
+                    <input type="hidden" name="csrf_token"
+                           value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="dismiss">
+                    <button class="btn" type="submit">
+                        Dismiss
+                    </button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7">No open live reports.</td>
+        </tr>
+        {% endfor %}
+    </table>
+</section>
+<!-- ===== END MINITIK BATCH 6C LIVE REPORTS ===== -->
 
 <h3>Support Tickets</h3>
 <table>

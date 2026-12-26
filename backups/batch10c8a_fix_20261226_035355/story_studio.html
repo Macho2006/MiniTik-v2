@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.story-studio {
+    min-height: 100dvh;
+    background: #080808;
+    color: #fff;
+    padding: 24px 16px 100px;
+    max-width: 900px;
+    margin: auto;
+}
+.studio-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+.studio-header h1 { font-size: 23px; margin: 0; }
+.studio-back { color: #aaa; text-decoration: none; }
+.studio-select {
+    display: block;
+    width: 100%;
+    padding: 24px;
+    border: 1px dashed #555;
+    border-radius: 18px;
+    background: #151515;
+    color: white;
+    text-align: center;
+    cursor: pointer;
+}
+.studio-select input { display: none; }
+.studio-preview {
+    width: 100%;
+    max-height: 65dvh;
+    object-fit: contain;
+    background: #000;
+    border-radius: 16px;
+    display: none;
+    margin-top: 18px;
+}
+.studio-note {
+    color: #999;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 18px;
+}
+
+.photo-editor[hidden] { display: none; }
+.photo-editor { margin-top: 18px; }
+#photo-canvas {
+    display: block;
+    width: 100%;
+    max-height: 65dvh;
+    object-fit: contain;
+    background: #000;
+    border-radius: 15px;
+    touch-action: manipulation;
+}
+.editor-section {
+    margin-top: 18px;
+    padding: 14px;
+    background: #151515;
+    border: 1px solid #292929;
+    border-radius: 12px;
+}
+.editor-section strong { display:block; margin-bottom:10px; }
+.editor-tools { display:flex; flex-wrap:wrap; gap:8px; }
+.editor-tools button, #photo-filter {
+    background:#252525;
+    color:white;
+    border:1px solid #444;
+    padding:10px 13px;
+    border-radius:9px;
+}
+#photo-brightness { width:100%; }
+#photo-text { width:100%; padding:12px; }
+.export-photo {
+    width:100%;
+    margin-top:18px;
+    padding:14px;
+    background:linear-gradient(90deg,#ff0050,#00f2ea);
+    color:#080808;
+    font-weight:800;
+}
+</style>
+
+<main class="story-studio">
+    <header class="studio-header">
+        <a class="studio-back" href="{{ url_for('profile', username=current_user.username) }}">&#8592; Back</a>
+        <h1>Story Studio</h1>
+        <span>MINITIK</span>
+    </header>
+
+    <label class="studio-select">
+        <strong>Select a photo or video</strong>
+        <p>Choose media to begin editing your story</p>
+        <input id="story-source" type="file"
+               accept="image/*,video/mp4,video/webm,video/quicktime">
+    </label>
+
+    
+    <section id="photo-editor" class="photo-editor" hidden>
+        <canvas id="photo-canvas"></canvas>
+
+        <div class="editor-section">
+            <strong>Crop format</strong>
+            <div class="editor-tools">
+                <button type="button" data-crop="original">Original</button>
+                <button type="button" data-crop="portrait">9:16</button>
+                <button type="button" data-crop="square">Square</button>
+            </div>
+        </div>
+
+        <div class="editor-section">
+            <strong>Rotate</strong>
+            <div class="editor-tools">
+                <button type="button" id="rotate-left">↶ Left</button>
+                <button type="button" id="rotate-right">↷ Right</button>
+            </div>
+        </div>
+
+        <div class="editor-section">
+            <strong>Filters</strong>
+            <select id="photo-filter">
+                <option value="none">Original</option>
+                <option value="grayscale">Grayscale</option>
+                <option value="sepia">Sepia</option>
+                <option value="vintage">Vintage</option>
+            </select>
+        </div>
+
+        <div class="editor-section">
+            <strong>Brightness</strong>
+            <input id="photo-brightness" type="range"
+                   min="50" max="150" value="100">
+        </div>
+
+        <div class="editor-section">
+            <strong>Add text</strong>
+            <input id="photo-text" type="text"
+                   maxlength="100" placeholder="Write something...">
+        </div>
+
+        <button type="button" id="export-photo" class="export-photo">
+            Export edited photo
+        </button>
+        <p id="photo-export-status" class="studio-note">
+            Your edits are not published until you complete the final review.
+        </p>
+
+        <section id="story-final-review" class="editor-section" hidden>
+            <strong>Final story preview</strong>
+            <img id="story-final-image" class="studio-preview"
+                 alt="Final edited story preview"
+                 style="display:block;max-height:65dvh;object-fit:contain;">
+            <button type="button" id="publish-edited-story" class="export-photo">
+                Publish edited story
+            </button>
+            <p id="story-publish-status" class="studio-note" aria-live="polite"></p>
+        </section>
+    </section>
+    
+    <video id="story-video-preview" class="studio-preview"
+           controls playsinline></video>
+
+    <p class="studio-note">
+        Your story editor will let you review your media before publishing.
+        Your original upload editor remains separate and unchanged.
+    </p>
+</main>
+
+<script src="{{ url_for('static', filename='story_photo_editor.js') }}"></script>
+{% endblock %}

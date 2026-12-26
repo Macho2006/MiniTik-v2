@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.tips-page {
+    max-width: 1050px;
+    margin: 24px auto;
+    padding: 16px;
+    color: var(--text-color, #f5f5f5);
+}
+.tips-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.tips-heading h1 {
+    margin: 0;
+    font-size: 25px;
+}
+.tips-subtitle {
+    color: #999;
+    margin-top: 7px;
+    font-size: 14px;
+}
+.tips-back {
+    color: #fff;
+    background: #292929;
+    padding: 10px 14px;
+    border-radius: 9px;
+    text-decoration: none;
+}
+.tips-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+.tips-stat, .tips-currency, .tips-panel {
+    background: #181818;
+    border: 1px solid #303030;
+    border-radius: 13px;
+    padding: 16px;
+}
+.tips-stat span, .tips-currency span {
+    display: block;
+    color: #aaa;
+    font-size: 13px;
+}
+.tips-stat strong {
+    display: block;
+    font-size: 24px;
+    margin-top: 8px;
+}
+.tips-panel {
+    margin-top: 18px;
+    overflow: hidden;
+}
+.tips-panel h2 {
+    margin: 0 0 15px;
+    font-size: 18px;
+}
+.tips-currency-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+.tips-currency strong {
+    display: block;
+    font-size: 25px;
+    margin: 8px 0;
+}
+.tips-currency small {
+    color: #aaa;
+    line-height: 1.8;
+}
+.tips-table-wrap {
+    overflow-x: auto;
+}
+.tips-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 560px;
+    font-size: 14px;
+}
+.tips-table th, .tips-table td {
+    padding: 13px 10px;
+    border-bottom: 1px solid #303030;
+    text-align: left;
+}
+.tips-table th {
+    color: #aaa;
+    font-weight: 600;
+}
+.tip-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #303030;
+    font-size: 12px;
+    text-transform: capitalize;
+}
+.tips-empty {
+    color: #aaa;
+    text-align: center;
+    padding: 28px 12px;
+}
+.tips-note {
+    color: #999;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 16px;
+}
+@media (max-width: 600px) {
+    .tips-page { padding: 12px; margin-top: 12px; }
+    .tips-heading h1 { font-size: 22px; }
+}
+</style>
+
+<div class="tips-page">
+    <div class="tips-heading">
+        <div>
+            <h1>💝 Tips received</h1>
+            <div class="tips-subtitle">
+                Review tips sent to your creator account.
+            </div>
+        </div>
+        <a class="tips-back" href="/monetization">← Earnings dashboard</a>
+    </div>
+
+    <div class="tips-status-grid">
+        <div class="tips-stat">
+            <span>Successful tips</span>
+            <strong>{{ totals.successful }}</strong>
+        </div>
+        <div class="tips-stat">
+            <span>Pending tips</span>
+            <strong>{{ totals.pending }}</strong>
+        </div>
+        <div class="tips-stat">
+            <span>Failed tips</span>
+            <strong>{{ totals.failed }}</strong>
+        </div>
+        <div class="tips-stat">
+            <span>Refunded tips</span>
+            <strong>{{ totals.refunded }}</strong>
+        </div>
+    </div>
+
+    <section class="tips-panel">
+        <h2>Successful tip totals</h2>
+
+        {% if summaries %}
+            <div class="tips-currency-list">
+                {% for item in summaries %}
+                    <div class="tips-currency">
+                        <span>Received in {{ item.currency or 'Unknown currency' }}</span>
+                        <strong>{{ "{:,.2f}".format(item.successful_total or 0) }}</strong>
+                        <small>
+                            Successful: {{ item.successful_count }}<br>
+                            Pending: {{ item.pending_count }}<br>
+                            Failed: {{ item.failed_count }}<br>
+                            Refunded: {{ item.refunded_count }}
+                        </small>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="tips-empty">
+                You have not received any tips yet.
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="tips-panel">
+        <h2>Recent tips</h2>
+
+        {% if recent_tips %}
+            <div class="tips-table-wrap">
+                <table class="tips-table">
+                    <thead>
+                        <tr>
+                            <th>Sender</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tip in recent_tips %}
+                            <tr>
+                                <td>{{ tip.sender_username }}</td>
+                                <td>
+                                    {{ "{:,.2f}".format(tip.amount or 0) }}
+                                    {{ tip.currency or '' }}
+                                </td>
+                                <td>
+                                    <span class="tip-status">
+                                        {{ tip.payment_status or 'unknown' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {{ tip.created_at.strftime('%d %b %Y, %H:%M') if tip.created_at else '—' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="tips-note">Showing the latest 50 tips.</p>
+        {% else %}
+            <div class="tips-empty">
+                No tip activity to display yet.
+            </div>
+        {% endif %}
+    </section>
+
+    <p class="tips-note">
+        Only tips marked successful are included in received totals.
+        Pending, failed and refunded tips are displayed separately.
+        This page reports database records; it does not process payments
+        or guarantee that a payment has reached your bank account.
+    </p>
+</div>
+{% endblock %}
