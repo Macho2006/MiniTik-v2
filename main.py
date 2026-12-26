@@ -266,17 +266,19 @@ def save_video_hashtags(c, video_id, caption):
 def init_db():
     conn = get_db()
     c = conn.cursor()
-    c.execute('''CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text, username TEXT UNIQUE, password_hash TEXT, email TEXT UNIQUE, dob TEXT, region TEXT, bio TEXT DEFAULT '', profile_pic TEXT DEFAULT 'https://res.cloudinary.com/demo/image/upload/v131415/default_avatar.png', is_banned BOOLEAN DEFAULT FALSE, verified INTEGER DEFAULT 0, pro_mode INTEGER DEFAULT 0, followers INTEGER DEFAULT 0, total_likes INTEGER DEFAULT 0, is_admin BOOLEAN DEFAULT FALSE)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text, username TEXT UNIQUE, display_name TEXT, password_hash TEXT, email TEXT UNIQUE, dob TEXT, region TEXT, bio TEXT DEFAULT '', profile_pic TEXT DEFAULT 'https://res.cloudinary.com/demo/image/upload/v131415/default_avatar.png', is_banned BOOLEAN DEFAULT FALSE, verified INTEGER DEFAULT 0, pro_mode INTEGER DEFAULT 0, followers INTEGER DEFAULT 0, total_likes INTEGER DEFAULT 0, is_admin BOOLEAN DEFAULT FALSE)''')
+    c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT")
     c.execute('''CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY, sender TEXT, receiver TEXT, message TEXT, timestamp REAL, read INTEGER DEFAULT 0)''')
     
     # MiniTik Batch 10B: ensure video cover storage exists.
+    c.execute('''CREATE TABLE IF NOT EXISTS videos(id SERIAL PRIMARY KEY, username TEXT, video TEXT, caption TEXT, likes INTEGER DEFAULT 0, timestamp REAL, type TEXT DEFAULT 'video', filter TEXT DEFAULT 'None', cover TEXT DEFAULT '')''')
     c.execute("ALTER TABLE videos ADD COLUMN IF NOT EXISTS cover TEXT DEFAULT ''")
-    c.execute('''CREATE TABLE IF NOT EXISTS videos(id SERIAL PRIMARY KEY, username TEXT, video TEXT, caption TEXT, likes INTEGER DEFAULT 0, timestamp REAL, type TEXT DEFAULT 'video', filter TEXT DEFAULT 'None')''')
     c.execute('''CREATE TABLE IF NOT EXISTS likes(video_id INTEGER, username TEXT, PRIMARY KEY(video_id, username))''')
     c.execute('''CREATE TABLE IF NOT EXISTS following(follower TEXT, following TEXT, PRIMARY KEY(follower, following))''')
     c.execute('''CREATE TABLE IF NOT EXISTS comments(id SERIAL PRIMARY KEY, video_id INTEGER, username TEXT, comment TEXT, timestamp REAL)''')
     c.execute('''CREATE TABLE IF NOT EXISTS notifications(id SERIAL PRIMARY KEY, username TEXT, actor TEXT, type TEXT, target_id INTEGER, message TEXT, is_read INTEGER DEFAULT 0, timestamp REAL)''')
-    c.execute('''CREATE TABLE IF NOT EXISTS stories(id SERIAL PRIMARY KEY, username TEXT, video TEXT, timestamp REAL)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS stories(id SERIAL PRIMARY KEY, username TEXT, video TEXT, timestamp REAL, type TEXT DEFAULT 'image')''')
+    c.execute("ALTER TABLE stories ADD COLUMN IF NOT EXISTS type TEXT DEFAULT 'image'")
     c.execute('''CREATE TABLE IF NOT EXISTS pages(id SERIAL PRIMARY KEY, owner TEXT, page_name TEXT, followers INTEGER DEFAULT 0)''')
     c.execute('''CREATE TABLE IF NOT EXISTS support_tickets(id SERIAL PRIMARY KEY, username TEXT, issue TEXT, timestamp REAL, status TEXT DEFAULT 'Open')''')
     c.execute('''CREATE TABLE IF NOT EXISTS friends(user1 TEXT, user2 TEXT, PRIMARY KEY(user1, user2))''')
@@ -491,6 +493,28 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+    # Apply additional MiniTik feature tables after base tables exist.
+    migration_file = _Path(__file__).with_name("nova_tables.sql")
+    if not migration_file.is_file():
+        raise FileNotFoundError(
+            f"Required database migration is missing: {migration_file}"
+        )
+
+    migration_sql = migration_file.read_text(encoding="utf-8")
+    migration_conn = get_db()
+
+    try:
+        migration_cursor = migration_conn.cursor()
+        migration_cursor.execute(migration_sql)
+        migration_conn.commit()
+        migration_cursor.close()
+    except Exception:
+        migration_conn.rollback()
+        raise
+    finally:
+        migration_conn.close()
+
 def delete_old_stories():
     conn = get_db(); c = conn.cursor()
     twenty_four_hours_ago = time.time() - (24 * 60 * 60)
