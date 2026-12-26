@@ -14,6 +14,44 @@
         a { color: #ff0050; text-decoration: none; }
         a:hover { text-decoration: underline; }
         .flash { background: #ff0050; color: #000; padding: 10px; margin: 10px 0; border-radius: 5px; font-weight:bold }
+
+        .password-wrap {
+            display: flex;
+            align-items: center;
+            width: 86%;
+            margin: 10px auto;
+            padding: 0 10px;
+            background: #222;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        .password-wrap input {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+            background: transparent;
+            border: none;
+            padding: 12px 4px;
+        }
+        .password-wrap input:focus {
+            border: none;
+            outline: none;
+        }
+        .password-toggle {
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 8px;
+            width: auto;
+            font-size: 19px;
+            cursor: pointer;
+        }
+        .password-toggle:hover {
+            background: transparent;
+            box-shadow: none;
+        }
+
     </style>
 </head>
 <body>
@@ -32,11 +70,33 @@
         <form method="POST" autocomplete="off">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> <!-- FIX 1: autocomplete off -->
             <input type="text" name="username" placeholder="Username" required autocomplete="username"><br> <!-- FIX 2: autocomplete -->
-            <input type="password" name="password" placeholder="Password" required autocomplete="current-password"><br>
+            <div class="password-wrap">
+                <input id="login-password" type="password" name="password" placeholder="Password" required autocomplete="current-password">
+                <button type="button" id="toggle-password" class="password-toggle" aria-label="Show password" aria-pressed="false">👁</button>
+            </div><br>
             <button type="submit">Login</button>
         </form>
         <br>
         <p>Don't have an account? <a href="/signup">Sign Up</a></p>
     </div>
+
+<script>
+(function () {
+    const password = document.getElementById("login-password");
+    const toggle = document.getElementById("toggle-password");
+
+    if (!password || !toggle) return;
+
+    toggle.addEventListener("click", function () {
+        const showing = password.type === "password";
+
+        password.type = showing ? "text" : "password";
+        toggle.textContent = showing ? "🙈" : "👁";
+        toggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+        toggle.setAttribute("aria-pressed", String(showing));
+    });
+})();
+</script>
+
 </body>
 </html>
