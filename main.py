@@ -2457,7 +2457,6 @@ def inbox():
         LIMIT 50
     """, (current_user.username,))
     notifications = c.fetchall()
-    c.execute("UPDATE notifications SET is_read=1 WHERE username=%s", (current_user.username,))
 
     conn.commit(); conn.close()
     return render_template('inbox.html', chats=chats, notifications=notifications, tab='inbox')
@@ -2554,6 +2553,20 @@ def mark_notifications_read():
     c.execute("UPDATE notifications SET is_read=1 WHERE username=%s", (current_user.username,))
     conn.commit(); conn.close()
     return redirect('/notifications')
+
+@app.route('/api/notifications/mark-read', methods=['POST'])
+@login_required
+def api_mark_notifications_read():
+    conn = get_db()
+    c = conn.cursor()
+    c.execute(
+        "UPDATE notifications SET is_read=1 WHERE username=%s",
+        (current_user.username,)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'status': 'success', 'count': 0})
+
 
 @app.route('/admin')
 @login_required
