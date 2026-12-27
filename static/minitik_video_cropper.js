@@ -90,6 +90,24 @@
         video.insertAdjacentElement('afterend', panel);
 
         const canvas = panel.querySelector('canvas');
+
+        // Text preview is aligned to the visible crop rectangle.
+        const previewFrame = document.createElement('div');
+        previewFrame.className = 'mt-crop-preview-frame';
+        previewFrame.style.cssText =
+            'position:relative;width:100%;line-height:0;overflow:hidden;border-radius:12px;';
+
+        canvas.parentNode.insertBefore(previewFrame, canvas);
+        previewFrame.appendChild(canvas);
+
+        const textOverlay = document.createElement('div');
+        textOverlay.className = 'mt-crop-text-overlay';
+        textOverlay.style.cssText =
+            'position:absolute;display:none;overflow:hidden;' +
+            'pointer-events:none;z-index:5;';
+
+        previewFrame.appendChild(textOverlay);
+
         const ctx = canvas.getContext('2d');
         const zoom = panel.querySelector('input[type="range"]');
         const zoomLabel = panel.querySelector('.mt-crop-zoom strong');
@@ -187,6 +205,7 @@
                 ctx.textAlign = 'center';
                 ctx.fillText('Select a video to begin cropping',
                     canvas.width/2,canvas.height/2);
+                syncTextOverlay();
                 return;
             }
 
@@ -215,6 +234,7 @@
             ctx.strokeStyle = 'rgba(103,232,249,.8)';
             ctx.lineWidth = 1;
             ctx.strokeRect(x+5,y+5,Math.max(0,w-10),Math.max(0,h-10));
+            syncTextOverlay();
         }
 
         function pointFromEvent(event) {
@@ -235,6 +255,21 @@
                 h:crop.h*p.scale,
                 scale:p.scale
             };
+        }
+
+        function syncTextOverlay() {
+            const rect = cropDisplayRect();
+
+            if (!rect || !canvas.width || !canvas.height) {
+                textOverlay.style.display = 'none';
+                return;
+            }
+
+            textOverlay.style.display = 'block';
+            textOverlay.style.left = (rect.x / canvas.width * 100) + '%';
+            textOverlay.style.top = (rect.y / canvas.height * 100) + '%';
+            textOverlay.style.width = (rect.w / canvas.width * 100) + '%';
+            textOverlay.style.height = (rect.h / canvas.height * 100) + '%';
         }
 
         canvas.addEventListener('pointerdown', event => {
@@ -336,6 +371,115 @@
                 output.restore();
             }
 
+            // Burn active MiniTik Text Studio layers into this frame.
+            if (typeof options.getTextLayers === 'function') {
+                const layers = options.getTextLayers() || [];
+
+                layers.forEach(function (layer) {
+                    const currentTime = Number(video.currentTime) || 0;
+
+                    if (
+                        !String(layer.text || '').trim() ||
+                        currentTime < Number(layer.start || 0) ||
+                        currentTime > Number(layer.end || 0)
+                    ) {
+                        return;
+                    }
+
+                    output.save();
+
+                    const fontSize = Math.max(
+                        12,
+                        Number(layer.size || 28) *
+                        captureCanvas.width / 360
+                    );
+
+                    const maxWidth = captureCanvas.width * 0.88;
+                    const padding = Math.max(5, fontSize * 0.22);
+                    const lineHeight = fontSize * 1.2;
+
+                    output.font =
+                        (layer.bold ? '900 ' : '400 ') +
+                        fontSize + 'px ' +
+                        (layer.font || 'Arial');
+
+                    output.textAlign = layer.align || 'center';
+                    output.textBaseline = 'middle';
+                    output.fillStyle = layer.color || '#ffffff';
+                    output.shadowColor = 'rgba(0,0,0,.8)';
+                    output.shadowBlur = Math.max(3, fontSize * 0.12);
+                    output.shadowOffsetY = Math.max(1, fontSize * 0.04);
+
+                    const words = String(layer.text).split(/\s+/);
+                    const lines = [];
+                    let line = '';
+
+                    words.forEach(function (word) {
+                        const test = line ? line + ' ' + word : word;
+
+                        if (output.measureText(test).width > maxWidth && line) {
+                            lines.push(line);
+                            line = word;
+                        } else {
+                            line = test;
+                        }
+                    });
+
+                    if (line) lines.push(line);
+
+                    const visibleLines = lines.slice(0, 8);
+                    const centerX = captureCanvas.width *
+                        Math.max(0.03, Math.min(0.97, Number(layer.x) / 100));
+
+                    const centerY = captureCanvas.height *
+                        Math.max(0.03, Math.min(0.97, Number(layer.y) / 100));
+
+                    const totalHeight = visibleLines.length * lineHeight;
+                    const firstY = centerY - totalHeight / 2 + lineHeight / 2;
+
+                    visibleLines.forEach(function (text, index) {
+                        const y = firstY + index * lineHeight;
+                        const metrics = output.measureText(text);
+                        let x = centerX;
+
+                        if (output.textAlign === 'left') {
+                            x = Math.max(
+                                padding,
+                                Math.min(captureCanvas.width - metrics.width - padding, centerX)
+                            );
+                        } else if (output.textAlign === 'right') {
+                            x = Math.max(
+                                metrics.width + padding,
+                                Math.min(captureCanvas.width - padding, centerX)
+                            );
+                        }
+
+                        if (layer.backgroundEnabled) {
+                            const textWidth = Math.min(maxWidth, metrics.width);
+                            let left = x - textWidth / 2;
+
+                            if (output.textAlign === 'left') left = x;
+                            if (output.textAlign === 'right') left = x - textWidth;
+
+                            output.save();
+                            output.shadowBlur = 0;
+                            output.fillStyle = layer.background || '#000000';
+                            output.fillRect(
+                                left - padding,
+                                y - lineHeight / 2,
+                                textWidth + padding * 2,
+                                lineHeight
+                            );
+                            output.restore();
+                        }
+
+                        output.fillText(text, x, y, maxWidth);
+                    });
+
+                    output.restore();
+                });
+            }
+
             if (options.overlaySelector) {
                 const overlay = document.querySelector(options.overlaySelector);
                 const caption = overlay && !overlay.hidden
@@ -414,7 +558,8 @@
             startCapture,
             stopCapture,
             redraw:drawPreview,
-            getCrop:() => crop ? {...crop} : null
+            getCrop:() => crop ? {...crop} : null,
+            textOverlay
         };
     }
 

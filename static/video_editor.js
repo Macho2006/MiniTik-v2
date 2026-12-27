@@ -33,6 +33,114 @@
             Select a video to begin editing.
         </div>
 
+
+        <div id="minitik-video-text-studio"
+             style="margin-top:14px;padding:15px;background:#181818;border-radius:12px;">
+            <h3 style="margin:0 0 8px;">Text Studio</h3>
+            <p style="color:#aaa;font-size:12px;margin:0 0 12px;">
+                Add captions, position them on your video and choose when each one appears.
+                Text will be included in the exported video.
+            </p>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button type="button" id="mt-video-add-text"
+                    style="flex:1;padding:11px;border:0;border-radius:9px;background:#ff0050;color:white;font-weight:bold;">
+                    + Add text
+                </button>
+                <button type="button" id="mt-video-remove-text"
+                    style="padding:11px;border:1px solid #555;border-radius:9px;background:#292929;color:white;">
+                    Remove selected
+                </button>
+            </div>
+
+            <div id="mt-video-text-layers"
+                 style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">
+            </div>
+
+            <div id="mt-video-text-controls"
+                 style="padding:12px;background:#222;border-radius:10px;">
+                <label style="display:block;font-size:12px;color:#bbb;margin-bottom:6px;">
+                    Text
+                </label>
+                <textarea id="mt-video-text-content" rows="2" maxlength="300"
+                    placeholder="Write something..."
+                    style="box-sizing:border-box;width:100%;padding:11px;border:1px solid #444;border-radius:8px;background:#111;color:white;resize:vertical;"></textarea>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+                    <label style="font-size:12px;color:#bbb;">
+                        Text colour
+                        <input id="mt-video-text-color" type="color" value="#ffffff"
+                            style="display:block;width:100%;height:38px;margin-top:5px;">
+                    </label>
+                    <label style="font-size:12px;color:#bbb;">
+                        Background
+                        <input id="mt-video-text-bg" type="color" value="#000000"
+                            style="display:block;width:100%;height:38px;margin-top:5px;">
+                    </label>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;">
+                    <input id="mt-video-text-bg-enabled" type="checkbox">
+                    Show text background
+                </label>
+
+                <label style="display:block;font-size:12px;color:#bbb;margin-top:14px;">
+                    Text size: <strong id="mt-video-text-size-label">28</strong>
+                </label>
+                <input id="mt-video-text-size" type="range" min="14" max="64" value="28"
+                    style="width:100%;">
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+                    <label style="font-size:12px;color:#bbb;">
+                        Font
+                        <select id="mt-video-text-font"
+                            style="display:block;width:100%;padding:10px;margin-top:5px;background:#111;color:white;border:1px solid #444;border-radius:8px;">
+                            <option value="Arial">Modern</option>
+                            <option value="Georgia">Serif</option>
+                            <option value="Impact">Bold</option>
+                            <option value="monospace">Typewriter</option>
+                        </select>
+                    </label>
+                    <label style="font-size:12px;color:#bbb;">
+                        Alignment
+                        <select id="mt-video-text-align"
+                            style="display:block;width:100%;padding:10px;margin-top:5px;background:#111;color:white;border:1px solid #444;border-radius:8px;">
+                            <option value="center">Center</option>
+                            <option value="left">Left</option>
+                            <option value="right">Right</option>
+                        </select>
+                    </label>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;">
+                    <input id="mt-video-text-bold" type="checkbox" checked>
+                    Bold text
+                </label>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px;">
+                    <label style="font-size:12px;color:#bbb;">
+                        Appears at (seconds)
+                        <input id="mt-video-text-start" type="number" min="0" step="0.1" value="0"
+                            style="box-sizing:border-box;width:100%;padding:10px;margin-top:5px;background:#111;color:white;border:1px solid #444;border-radius:8px;">
+                    </label>
+                    <label style="font-size:12px;color:#bbb;">
+                        Disappears at (seconds)
+                        <input id="mt-video-text-end" type="number" min="0.1" step="0.1" value="10"
+                            style="box-sizing:border-box;width:100%;padding:10px;margin-top:5px;background:#111;color:white;border:1px solid #444;border-radius:8px;">
+                    </label>
+                </div>
+
+                <p style="font-size:11px;color:#888;margin:10px 0 0;">
+                    Drag text directly on the video preview to change its position.
+                </p>
+            </div>
+
+            <p id="mt-video-text-status"
+               style="font-size:12px;color:#20c997;margin:10px 0 0;">
+                No text layers added yet.
+            </p>
+        </div>
+
         <style>
 .minitik-trim-panel{margin-top:18px;padding:15px;background:#181818;border-radius:12px;}
 .minitik-trim-track{position:relative;height:46px;margin:18px 2px 10px;background:#343434;border-radius:9px;}
@@ -163,12 +271,27 @@
     `;
 
     photoEditor.insertAdjacentElement('afterend', editor);
-    window.minitikPostCropper = window.MiniTikCropper.attach(
-        editor.querySelector('#video-preview')
-    );
 
     const video = editor.querySelector('#video-preview');
     video.crossOrigin = 'anonymous';
+
+    const videoTextLayers = [];
+    let selectedVideoTextId = null;
+    let nextVideoTextId = 1;
+
+    window.minitikPostCropper = window.MiniTikCropper.attach(video, {
+        getTextLayers: function () {
+            return videoTextLayers;
+        }
+    });
+
+    // Use the cropper's crop-aligned text preview overlay.
+    const videoTextOverlay = window.minitikPostCropper.textOverlay;
+
+    if (!videoTextOverlay) {
+        throw new Error('Video text preview overlay could not be initialized.');
+    }
+
     const trimStart = editor.querySelector('#trim-start');
     const trimEnd = editor.querySelector('#trim-end');
     const trimStartValue = editor.querySelector('#trim-start-value');
@@ -178,6 +301,266 @@
     const trimTotalDuration = editor.querySelector('#trim-total-duration');
     const speedControl = editor.querySelector('#video-speed');
     const information = editor.querySelector('#video-information');
+
+    // MiniTik Video Text Studio controls.
+    const textAddButton = editor.querySelector('#mt-video-add-text');
+    const textRemoveButton = editor.querySelector('#mt-video-remove-text');
+    const textLayerList = editor.querySelector('#mt-video-text-layers');
+    const textContent = editor.querySelector('#mt-video-text-content');
+    const textColor = editor.querySelector('#mt-video-text-color');
+    const textBackground = editor.querySelector('#mt-video-text-bg');
+    const textBackgroundEnabled = editor.querySelector('#mt-video-text-bg-enabled');
+    const textSize = editor.querySelector('#mt-video-text-size');
+    const textSizeLabel = editor.querySelector('#mt-video-text-size-label');
+    const textFont = editor.querySelector('#mt-video-text-font');
+    const textAlign = editor.querySelector('#mt-video-text-align');
+    const textBold = editor.querySelector('#mt-video-text-bold');
+    const textStart = editor.querySelector('#mt-video-text-start');
+    const textEnd = editor.querySelector('#mt-video-text-end');
+    const textStatus = editor.querySelector('#mt-video-text-status');
+
+    function selectedTextLayer() {
+        return videoTextLayers.find(function (layer) {
+            return layer.id === selectedVideoTextId;
+        }) || null;
+    }
+
+    function textLayerIsVisible(layer) {
+        const time = Number(video.currentTime) || 0;
+        return time >= layer.start && time <= layer.end &&
+            String(layer.text || '').trim().length > 0;
+    }
+
+    function updateVideoTextPreview() {
+        videoTextLayers.forEach(function (layer) {
+            const item = videoTextOverlay.querySelector(
+                '[data-video-text-id="' + layer.id + '"]'
+            );
+            if (item) {
+                item.style.display = textLayerIsVisible(layer) ? 'block' : 'none';
+            }
+        });
+    }
+
+    function renderVideoTextOverlay() {
+        videoTextOverlay.textContent = '';
+
+        videoTextLayers.forEach(function (layer) {
+            const item = document.createElement('div');
+            item.dataset.videoTextId = String(layer.id);
+            item.textContent = layer.text || 'Your text';
+
+            item.style.cssText =
+                'position:absolute;left:' + layer.x + '%;top:' + layer.y +
+                '%;transform:translate(-50%,-50%);max-width:88%;' +
+                'white-space:pre-wrap;overflow-wrap:anywhere;' +
+                'pointer-events:auto;touch-action:none;cursor:move;' +
+                'line-height:1.2;text-align:' + layer.align + ';' +
+                'color:' + layer.color + ';' +
+                'font-family:' + JSON.stringify(layer.font) + ';' +
+                'font-size:' + Math.max(
+                    12,
+                    Math.min(64, videoTextOverlay.clientWidth * layer.size / 360)
+                ) + 'px;' +
+                'font-weight:' + (layer.bold ? '900' : '400') + ';' +
+                'text-shadow:0 2px 5px #000;' +
+                (layer.backgroundEnabled
+                    ? 'background:' + layer.background + ';padding:5px 9px;border-radius:6px;'
+                    : '');
+
+            if (layer.id === selectedVideoTextId) {
+                item.style.outline = '1px dashed #20c997';
+                item.style.outlineOffset = '4px';
+            }
+
+            if (!textLayerIsVisible(layer)) {
+                item.style.display = 'none';
+            }
+
+            item.addEventListener('pointerdown', function (event) {
+                if (event.button !== undefined && event.button !== 0) return;
+
+                event.preventDefault();
+                selectedVideoTextId = layer.id;
+                syncVideoTextControls();
+                renderVideoTextLayerButtons();
+                item.setPointerCapture(event.pointerId);
+
+                const rect = videoTextOverlay.getBoundingClientRect();
+                const move = function (moveEvent) {
+                    const x = (moveEvent.clientX - rect.left) / rect.width * 100;
+                    const y = (moveEvent.clientY - rect.top) / rect.height * 100;
+
+                    layer.x = Math.max(3, Math.min(97, x));
+                    layer.y = Math.max(3, Math.min(97, y));
+
+                    item.style.left = layer.x + '%';
+                    item.style.top = layer.y + '%';
+                };
+
+                const finish = function () {
+                    item.removeEventListener('pointermove', move);
+                    item.removeEventListener('pointerup', finish);
+                    item.removeEventListener('pointercancel', finish);
+                    renderVideoTextOverlay();
+                };
+
+                item.addEventListener('pointermove', move);
+                item.addEventListener('pointerup', finish);
+                item.addEventListener('pointercancel', finish);
+            });
+
+            videoTextOverlay.appendChild(item);
+        });
+
+        updateVideoTextPreview();
+    }
+
+    function renderVideoTextLayerButtons() {
+        textLayerList.textContent = '';
+
+        videoTextLayers.forEach(function (layer, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Text ' + (index + 1);
+            button.style.cssText =
+                'padding:8px 12px;border:1px solid ' +
+                (layer.id === selectedVideoTextId ? '#20c997' : '#555') +
+                ';border-radius:8px;background:' +
+                (layer.id === selectedVideoTextId ? '#174c40' : '#292929') +
+                ';color:white;';
+
+            button.addEventListener('click', function () {
+                selectedVideoTextId = layer.id;
+                syncVideoTextControls();
+                renderVideoTextLayerButtons();
+                renderVideoTextOverlay();
+            });
+
+            textLayerList.appendChild(button);
+        });
+
+        textStatus.textContent = videoTextLayers.length
+            ? videoTextLayers.length + ' text layer(s). Drag selected text on the preview.'
+            : 'No text layers added yet.';
+    }
+
+    function syncVideoTextControls() {
+        const layer = selectedTextLayer();
+        const disabled = !layer;
+
+        [
+            textContent, textColor, textBackground, textBackgroundEnabled,
+            textSize, textFont, textAlign, textBold, textStart, textEnd
+        ].forEach(function (control) {
+            control.disabled = disabled;
+        });
+
+        textRemoveButton.disabled = disabled;
+        textRemoveButton.style.opacity = disabled ? '0.45' : '1';
+
+        if (!layer) {
+            textContent.value = '';
+            return;
+        }
+
+        textContent.value = layer.text;
+        textColor.value = layer.color;
+        textBackground.value = layer.background;
+        textBackgroundEnabled.checked = layer.backgroundEnabled;
+        textSize.value = layer.size;
+        textSizeLabel.textContent = layer.size;
+        textFont.value = layer.font;
+        textAlign.value = layer.align;
+        textBold.checked = layer.bold;
+        textStart.value = layer.start;
+        textEnd.value = layer.end;
+    }
+
+    function updateSelectedVideoText() {
+        const layer = selectedTextLayer();
+        if (!layer) return;
+
+        layer.text = textContent.value;
+        layer.color = textColor.value;
+        layer.background = textBackground.value;
+        layer.backgroundEnabled = textBackgroundEnabled.checked;
+        layer.size = Number(textSize.value);
+        layer.font = textFont.value;
+        layer.align = textAlign.value;
+        layer.bold = textBold.checked;
+
+        const duration = Number(video.duration) || 0;
+        const start = Number(textStart.value);
+        const end = Number(textEnd.value);
+
+        layer.start = Number.isFinite(start)
+            ? Math.max(0, Math.min(duration || start, start)) : 0;
+
+        layer.end = Number.isFinite(end)
+            ? Math.max(0, Math.min(duration || end, end)) : duration;
+
+        textSizeLabel.textContent = layer.size;
+
+        renderVideoTextOverlay();
+    }
+
+    textAddButton.addEventListener('click', function () {
+        const duration = Number(video.duration) || 10;
+        const layer = {
+            id: nextVideoTextId++,
+            text: 'Your text',
+            x: 50,
+            y: 50,
+            color: '#ffffff',
+            background: '#000000',
+            backgroundEnabled: false,
+            size: 28,
+            font: 'Arial',
+            align: 'center',
+            bold: true,
+            start: 0,
+            end: duration
+        };
+
+        videoTextLayers.push(layer);
+        selectedVideoTextId = layer.id;
+
+        syncVideoTextControls();
+        renderVideoTextLayerButtons();
+        renderVideoTextOverlay();
+        textContent.focus();
+        textContent.select();
+    });
+
+    textRemoveButton.addEventListener('click', function () {
+        const index = videoTextLayers.findIndex(function (layer) {
+            return layer.id === selectedVideoTextId;
+        });
+
+        if (index < 0) return;
+
+        videoTextLayers.splice(index, 1);
+        selectedVideoTextId = videoTextLayers.length
+            ? videoTextLayers[videoTextLayers.length - 1].id : null;
+
+        syncVideoTextControls();
+        renderVideoTextLayerButtons();
+        renderVideoTextOverlay();
+    });
+
+    [
+        textContent, textColor, textBackground, textBackgroundEnabled,
+        textSize, textFont, textAlign, textBold, textStart, textEnd
+    ].forEach(function (control) {
+        control.addEventListener('input', updateSelectedVideoText);
+        control.addEventListener('change', updateSelectedVideoText);
+    });
+
+    video.addEventListener('timeupdate', updateVideoTextPreview);
+    video.addEventListener('seeked', updateVideoTextPreview);
+    video.addEventListener('play', updateVideoTextPreview);
+    video.addEventListener('pause', updateVideoTextPreview);
 
     const coverButton = editor.querySelector('#capture-video-cover');
     const coverStatus = editor.querySelector('#cover-status');
@@ -682,6 +1065,12 @@
         coverPreview.removeAttribute('src');
         coverPreview.style.display = 'none';
 
+        videoTextLayers.length = 0;
+        selectedVideoTextId = null;
+        syncVideoTextControls();
+        renderVideoTextLayerButtons();
+        renderVideoTextOverlay();
+
         editor.classList.remove('visible');
     }
 
@@ -971,6 +1360,12 @@
     input.addEventListener('change', function () {
         exportedFileReady = false;
         clearPreview();
+
+        videoTextLayers.length = 0;
+        selectedVideoTextId = null;
+        syncVideoTextControls();
+        renderVideoTextLayerButtons();
+        renderVideoTextOverlay();
 
         const file = input.files && input.files[0];
 
