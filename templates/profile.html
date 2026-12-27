@@ -405,15 +405,21 @@
     text-decoration: none;
 }
 
-.profile-video img {
+.profile-video img,
+.profile-video video {
     width: 100%;
     height: 100%;
     display: block;
     object-fit: cover;
+    background: #101522;
+}
+
+.profile-video img {
     transition: transform .25s ease;
 }
 
-.profile-video:active img {
+.profile-video:active img,
+.profile-video:active video {
     transform: scale(1.035);
 }
 
@@ -660,13 +666,19 @@
             {% for video in videos %}
                 <a href="/video/{{ video.id }}" class="profile-video"
                    aria-label="Open post {{ loop.index }}">
-                    {% if video.cover %}
-                        <img src="{{ video.cover }}" alt="Post cover"
-                             loading="lazy">
+                    {% if video.type == 'image' %}
+                        <img src="{{ video.cover or video.video }}"
+                             alt="Post image" loading="lazy">
+                    {% elif video.video %}
+                        <video class="profile-video-preview"
+                               src="{{ video.video }}"
+                               {% if video.cover %}poster="{{ video.cover }}"{% endif %}
+                               muted playsinline loop autoplay preload="metadata"
+                               aria-label="Video post preview"></video>
                     {% else %}
                         <div class="profile-video-placeholder">
                             <strong>▶</strong>
-                            <small>MINITIK POST</small>
+                            <small>PREVIEW UNAVAILABLE</small>
                         </div>
                     {% endif %}
 
