@@ -142,7 +142,24 @@
         </div>
 
         <style>
-.minitik-trim-panel{margin-top:18px;padding:15px;background:#181818;border-radius:12px;}
+.minitik-trim-filmstrip{
+            display:flex;
+            width:100%;
+            height:64px;
+            overflow:hidden;
+            border-radius:9px;
+            background:#292929;
+            gap:2px;
+            margin:14px 0 8px;
+        }
+        .minitik-trim-filmstrip img{
+            flex:1;
+            min-width:0;
+            height:64px;
+            object-fit:cover;
+            background:#383838;
+        }
+        .minitik-trim-panel{margin-top:18px;padding:15px;background:#181818;border-radius:12px;}
 .minitik-trim-track{position:relative;height:46px;margin:18px 2px 10px;background:#343434;border-radius:9px;}
 .minitik-trim-selected{position:absolute;top:0;bottom:0;left:0;width:100%;background:rgba(32,201,151,.24);border-left:3px solid #20c997;border-right:3px solid #20c997;border-radius:7px;pointer-events:none;}
 .minitik-trim-range{position:absolute;left:0;top:0;width:100%;height:46px;margin:0;background:none;appearance:none;-webkit-appearance:none;pointer-events:none;}
@@ -157,6 +174,8 @@
 <div class="minitik-trim-panel">
     <h3 style="margin:0 0 8px;">Trim video</h3>
     <p style="margin:0;color:#aaa;font-size:12px;">Drag either handle to choose the part you want to keep.</p>
+    <div id="trim-filmstrip" class="minitik-trim-filmstrip"
+         aria-label="Video thumbnail timeline"></div>
     <div class="minitik-trim-track">
         <div id="trim-selection" class="minitik-trim-selected"></div>
         <input id="trim-start" class="minitik-trim-range" type="range" min="0" max="0" value="0" step="0.1" aria-label="Trim start">
@@ -319,6 +338,98 @@
     const textEnd = editor.querySelector('#mt-video-text-end');
     const textStatus = editor.querySelector('#mt-video-text-status');
 
+    // MiniTik compact Video Text Studio tabs.
+    (function () {
+        const controls = editor.querySelector('#mt-video-text-controls');
+        const textLabel = textContent.previousElementSibling;
+        const textGrid = textColor.parentElement.parentElement;
+        const backgroundToggle = textBackgroundEnabled.parentElement;
+        const sizeLabel = textSize.previousElementSibling;
+        const fontGrid = textFont.parentElement.parentElement;
+        const boldToggle = textBold.parentElement;
+        const timingGrid = textStart.parentElement.parentElement;
+
+        const tabBar = document.createElement('div');
+        tabBar.style.cssText =
+            'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));' +
+            'gap:7px;margin:12px 0 9px;';
+
+        const content = document.createElement('div');
+        content.style.cssText =
+            'padding:11px;background:#202020;border:1px solid #383838;' +
+            'border-radius:10px;';
+
+        const sections = {};
+        const buttons = {};
+
+        ['Text', 'Style', 'Timing', 'Layers'].forEach(function (name) {
+            const key = name.toLowerCase();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.style.cssText =
+                'padding:10px 3px;border:1px solid #444;' +
+                'border-radius:9px;background:#292929;color:#ddd;' +
+                'font-size:11px;font-weight:800;';
+
+            const section = document.createElement('div');
+            section.style.display = 'none';
+
+            button.addEventListener('click', function () {
+                Object.keys(sections).forEach(function (item) {
+                    sections[item].style.display =
+                        item === key ? 'grid' : 'none';
+                    buttons[item].style.background =
+                        item === key ? '#d90046' : '#292929';
+                    buttons[item].style.color =
+                        item === key ? '#fff' : '#ddd';
+                    buttons[item].style.borderColor =
+                        item === key ? '#ff6b91' : '#444';
+                });
+            });
+
+            buttons[key] = button;
+            sections[key] = section;
+            tabBar.appendChild(button);
+        });
+
+        sections.text.style.gap = '8px';
+        sections.style.style.gap = '10px';
+        sections.timing.style.gap = '8px';
+        sections.layers.style.gap = '8px';
+
+        sections.text.appendChild(textLabel);
+        sections.text.appendChild(textContent);
+
+        [
+            textGrid,
+            backgroundToggle,
+            sizeLabel,
+            textSize,
+            fontGrid,
+            boldToggle
+        ].forEach(function (node) {
+            sections.style.appendChild(node);
+        });
+
+        sections.timing.appendChild(timingGrid);
+
+        sections.layers.appendChild(textLayerList);
+        sections.layers.appendChild(textStatus);
+
+        content.appendChild(sections.text);
+        content.appendChild(sections.style);
+        content.appendChild(sections.timing);
+        content.appendChild(sections.layers);
+
+        controls.insertAdjacentElement('beforebegin', tabBar);
+        tabBar.insertAdjacentElement('afterend', content);
+
+        controls.remove();
+        buttons.text.click();
+    })();
+
+
     function selectedTextLayer() {
         return videoTextLayers.find(function (layer) {
             return layer.id === selectedVideoTextId;
@@ -348,13 +459,42 @@
         videoTextLayers.forEach(function (layer) {
             const item = document.createElement('div');
             item.dataset.videoTextId = String(layer.id);
-            item.textContent = layer.text || 'Your text';
+            item.textContent = layer.text || '';
+            item.contentEditable = 'true';
+            item.spellcheck = false;
+
+            const dragHandle = document.createElement('span');
+            dragHandle.dataset.videoTextDragHandle = 'true';
+            dragHandle.contentEditable = 'false';
+            dragHandle.textContent = '⠿';
+            dragHandle.style.cssText =
+                'position:absolute;right:-19px;top:-19px;' +
+                'width:29px;height:29px;border-radius:50%;' +
+                'display:flex;align-items:center;justify-content:center;' +
+                'background:#20c997;color:#101010;font-size:19px;' +
+                'font-weight:900;cursor:grab;touch-action:none;' +
+                'user-select:none;z-index:20;';
+
+            item.addEventListener('input', function () {
+                const copy = item.cloneNode(true);
+                const handle = copy.querySelector(
+                    '[data-video-text-drag-handle]'
+                );
+                if (handle) handle.remove();
+
+                layer.text = copy.innerText !== undefined
+                    ? copy.innerText : copy.textContent;
+
+                if (selectedVideoTextId === layer.id) {
+                    textContent.value = layer.text;
+                }
+            });
 
             item.style.cssText =
                 'position:absolute;left:' + layer.x + '%;top:' + layer.y +
                 '%;transform:translate(-50%,-50%);max-width:88%;' +
                 'white-space:pre-wrap;overflow-wrap:anywhere;' +
-                'pointer-events:auto;touch-action:none;cursor:move;' +
+                'pointer-events:auto;touch-action:pan-y;cursor:text;user-select:text;' +
                 'line-height:1.2;text-align:' + layer.align + ';' +
                 'color:' + layer.color + ';' +
                 'font-family:' + JSON.stringify(layer.font) + ';' +
@@ -377,8 +517,19 @@
                 item.style.display = 'none';
             }
 
+            item.appendChild(dragHandle);
+
             item.addEventListener('pointerdown', function (event) {
                 if (event.button !== undefined && event.button !== 0) return;
+
+                // Text remains editable. Drag only from the handle.
+                if (!event.target.closest('[data-video-text-drag-handle]')) {
+                    selectedVideoTextId = layer.id;
+                    syncVideoTextControls();
+                    renderVideoTextLayerButtons();
+                    textContent.value = layer.text || '';
+                    return;
+                }
 
                 event.preventDefault();
                 selectedVideoTextId = layer.id;
@@ -509,7 +660,7 @@
         const duration = Number(video.duration) || 10;
         const layer = {
             id: nextVideoTextId++,
-            text: 'Your text',
+            text: '',
             x: 50,
             y: 50,
             color: '#ffffff',
@@ -529,8 +680,28 @@
         syncVideoTextControls();
         renderVideoTextLayerButtons();
         renderVideoTextOverlay();
-        textContent.focus();
-        textContent.select();
+
+        const editable = videoTextOverlay.querySelector(
+            '[data-video-text-id="' + layer.id + '"]'
+        );
+
+        if (editable) {
+            // Create a real editable text node before the drag handle.
+            const caretNode = document.createTextNode('');
+            const handle = editable.querySelector('[data-video-text-drag-handle]');
+            editable.insertBefore(caretNode, handle || editable.firstChild);
+
+            editable.setAttribute('contenteditable', 'true');
+            editable.focus({preventScroll: true});
+
+            const range = document.createRange();
+            range.setStart(caretNode, 0);
+            range.collapse(true);
+
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
     });
 
     textRemoveButton.addEventListener('click', function () {
@@ -916,6 +1087,84 @@
         return `${minutes}:${String(remaining).padStart(2, '0')}`;
     }
 
+    async function buildTrimFilmstrip(url, duration) {
+        const strip = editor.querySelector('#trim-filmstrip');
+        if (!strip || !url || !duration) return;
+
+        strip.innerHTML = '';
+
+        const frameVideo = document.createElement('video');
+        frameVideo.muted = true;
+        frameVideo.playsInline = true;
+        frameVideo.preload = 'auto';
+        frameVideo.src = url;
+
+        try {
+            await new Promise((resolve, reject) => {
+                if (frameVideo.readyState >= 1) {
+                    resolve();
+                    return;
+                }
+
+                frameVideo.addEventListener('loadedmetadata', resolve, {
+                    once: true
+                });
+                frameVideo.addEventListener('error', reject, {
+                    once: true
+                });
+                frameVideo.load();
+            });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 160;
+            canvas.height = 90;
+
+            const context = canvas.getContext('2d');
+            if (!context) return;
+
+            const frameCount = 9;
+
+            for (let i = 0; i < frameCount; i++) {
+                const time = Math.min(
+                    duration - 0.05,
+                    duration * ((i + 0.5) / frameCount)
+                );
+
+                if (time < 0) continue;
+
+                await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => {
+                        reject(new Error('Thumbnail seek timed out'));
+                    }, 4000);
+
+                    frameVideo.addEventListener('seeked', () => {
+                        clearTimeout(timeout);
+                        resolve();
+                    }, { once: true });
+
+                    frameVideo.currentTime = time;
+                });
+
+                context.drawImage(
+                    frameVideo,
+                    0, 0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                const thumbnail = document.createElement('img');
+                thumbnail.alt = 'Video frame ' + (i + 1);
+                thumbnail.src = canvas.toDataURL('image/jpeg', 0.7);
+                strip.appendChild(thumbnail);
+            }
+        } catch (error) {
+            console.warn('Trim thumbnails unavailable:', error);
+        } finally {
+            frameVideo.removeAttribute('src');
+            frameVideo.load();
+        }
+    }
+
     function updateTrimDisplay() {
         const start = Number(trimStart.value);
         const end = Number(trimEnd.value);
@@ -969,6 +1218,37 @@
 
     trimEnd.addEventListener('input', function () {
         validateTrim('end');
+
+        const selectedEnd = Number(trimEnd.value);
+
+        if (video.readyState >= 1 &&
+            video.currentTime > selectedEnd) {
+            video.currentTime = selectedEnd;
+        }
+    });
+
+    // Keep preview playback inside the selected trim section.
+    video.addEventListener('play', function () {
+        if (exporting) return;
+
+        const start = Number(trimStart.value);
+        const end = Number(trimEnd.value);
+
+        if (video.currentTime < start ||
+            video.currentTime >= end) {
+            video.currentTime = start;
+        }
+    });
+
+    video.addEventListener('timeupdate', function () {
+        if (exporting || video.paused) return;
+
+        const end = Number(trimEnd.value);
+
+        if (video.currentTime >= end) {
+            video.pause();
+            video.currentTime = end;
+        }
     });
 
     speedControl.addEventListener('change', function () {
@@ -1396,6 +1676,8 @@
             video.playbackRate = Number(speedControl.value);
 
             updateTrimDisplay();
+
+            buildTrimFilmstrip(previewUrl, video.duration);
 
             information.textContent =
                 `Duration: ${formatTime(video.duration)} | ` +

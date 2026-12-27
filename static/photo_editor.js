@@ -287,6 +287,96 @@
     const textAlign = textPanel.querySelector('#mt-photo-text-align');
     const textLayerSelect = textPanel.querySelector('#mt-photo-text-layer');
 
+    // MiniTik compact Photo Text Studio tabs.
+    (function () {
+        const addButton = textPanel.querySelector('#mt-photo-add-text');
+        const textBox = textContent.parentElement;
+        const styleGrid = textColor.parentElement.parentElement;
+        const backgroundToggle = textBackground.parentElement;
+        const sizeBox = textSize.parentElement;
+        const alignBox = textAlign.parentElement;
+        const layersBox = textLayerSelect.parentElement;
+        const removeButton = textPanel.querySelector('#mt-photo-remove-text');
+        const helpText = removeButton.nextElementSibling;
+
+        const tabBar = document.createElement('div');
+        tabBar.style.cssText =
+            'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));' +
+            'gap:7px;margin:12px 0 9px;';
+
+        const content = document.createElement('div');
+        content.style.cssText =
+            'padding:11px;background:#211d2d;border:1px solid #40364f;' +
+            'border-radius:11px;';
+
+        const sections = {};
+        const buttons = {};
+
+        ['Text', 'Style', 'Layers'].forEach(function (name) {
+            const key = name.toLowerCase();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.style.cssText =
+                'padding:10px 5px;border:1px solid #514966;' +
+                'border-radius:9px;background:#252333;color:#ddd;' +
+                'font-size:12px;font-weight:800;';
+
+            const section = document.createElement('div');
+            section.style.display = 'none';
+
+            button.addEventListener('click', function () {
+                Object.keys(sections).forEach(function (item) {
+                    sections[item].style.display =
+                        item === key ? 'grid' : 'none';
+                    buttons[item].style.background =
+                        item === key ? '#7137c8' : '#252333';
+                    buttons[item].style.color =
+                        item === key ? '#fff' : '#ddd';
+                    buttons[item].style.borderColor =
+                        item === key ? '#a78bfa' : '#514966';
+                });
+            });
+
+            buttons[key] = button;
+            sections[key] = section;
+            tabBar.appendChild(button);
+        });
+
+        sections.text.style.gap = '8px';
+        sections.style.style.gap = '10px';
+        sections.layers.style.gap = '9px';
+
+        sections.text.appendChild(textBox);
+
+        [
+            styleGrid,
+            backgroundToggle,
+            sizeBox,
+            alignBox
+        ].forEach(function (node) {
+            sections.style.appendChild(node);
+        });
+
+        [
+            layersBox,
+            removeButton,
+            helpText
+        ].forEach(function (node) {
+            if (node) sections.layers.appendChild(node);
+        });
+
+        content.appendChild(sections.text);
+        content.appendChild(sections.style);
+        content.appendChild(sections.layers);
+
+        addButton.insertAdjacentElement('afterend', tabBar);
+        tabBar.insertAdjacentElement('afterend', content);
+
+        buttons.text.click();
+    })();
+
+
     function activeTextLayer() {
         return textLayers.find(layer => layer.id === activeTextId) || null;
     }
@@ -323,7 +413,34 @@
             const item = document.createElement('div');
             item.className = 'mt-photo-text-layer';
             item.dataset.textId = String(layer.id);
-            item.textContent = layer.text || 'Your text';
+            item.textContent = layer.text || '';
+            item.contentEditable = 'true';
+            item.spellcheck = false;
+
+            const dragHandle = document.createElement('span');
+            dragHandle.dataset.textDragHandle = 'true';
+            dragHandle.contentEditable = 'false';
+            dragHandle.textContent = '⠿';
+            dragHandle.style.cssText =
+                'position:absolute;right:-19px;top:-19px;' +
+                'width:29px;height:29px;border-radius:50%;' +
+                'display:flex;align-items:center;justify-content:center;' +
+                'background:#7138c8;color:#fff;font-size:19px;' +
+                'font-weight:900;cursor:grab;touch-action:none;' +
+                'user-select:none;z-index:20;';
+
+            item.addEventListener('input', () => {
+                const copy = item.cloneNode(true);
+                const handle = copy.querySelector('[data-text-drag-handle]');
+                if (handle) handle.remove();
+
+                layer.text = copy.innerText !== undefined
+                    ? copy.innerText : copy.textContent;
+
+                if (activeTextId === layer.id) {
+                    textContent.value = layer.text;
+                }
+            });
 
             const left = cropRect.x + layer.x * cropRect.width;
             const top = cropRect.y + layer.y * cropRect.height;
@@ -342,12 +459,15 @@
                 'background:' + (layer.background
                     ? layer.backgroundColor + 'cc' : 'transparent') + ';' +
                 'padding:' + (layer.background ? '7px 10px' : '2px') + ';' +
-                'border-radius:6px;pointer-events:auto;touch-action:none;' +
-                'cursor:move;user-select:none;' +
+                'border-radius:6px;pointer-events:auto;touch-action:pan-y;' +
+                'cursor:text;user-select:text;' +
                 (layer.id === activeTextId
                     ? 'outline:2px dashed #a78bfa;outline-offset:4px;'
                     : '');
 
+            item.style.minWidth = '35px';
+            item.style.minHeight = '24px';
+            item.appendChild(dragHandle);
             textOverlay.appendChild(item);
         });
 
@@ -383,7 +503,7 @@
     textPanel.querySelector('#mt-photo-add-text').addEventListener('click', () => {
         const layer = {
             id: nextTextId++,
-            text: 'Your text',
+            text: '',
             x: 0.5,
             y: 0.5,
             size: 7,
@@ -396,8 +516,28 @@
         textLayers.push(layer);
         activeTextId = layer.id;
         renderTextStudio();
-        textContent.focus();
-        textContent.select();
+
+        const editable = textOverlay.querySelector(
+            '[data-text-id="' + layer.id + '"]'
+        );
+
+        if (editable) {
+            // Create a real editable text node before the drag handle.
+            const caretNode = document.createTextNode('');
+            const handle = editable.querySelector('[data-text-drag-handle]');
+            editable.insertBefore(caretNode, handle || editable.firstChild);
+
+            editable.setAttribute('contenteditable', 'true');
+            editable.focus({preventScroll: true});
+
+            const range = document.createRange();
+            range.setStart(caretNode, 0);
+            range.collapse(true);
+
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
     });
 
     textContent.addEventListener('input', () =>
@@ -449,8 +589,16 @@
         );
         if (!layer) return;
 
-        event.preventDefault();
         activeTextId = layer.id;
+
+        // Tapping the text selects it for typing.
+        // Only the separate handle starts dragging.
+        if (!event.target.closest('[data-text-drag-handle]')) {
+            textContent.value = layer.text || '';
+            return;
+        }
+
+        event.preventDefault();
 
         const bounds = photoCanvas.getBoundingClientRect();
         textDrag = {

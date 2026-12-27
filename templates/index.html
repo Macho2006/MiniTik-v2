@@ -1208,20 +1208,51 @@ function toggleSound(button) {
         video.muted ? 'Turn sound on' : 'Turn sound off');
 }
 
-setInterval(async () => {
-    try{
-        const res = await fetch(`/api/feed?tab=${currentTab}&last_id=${lastId}`);
-        const newVideos = await res.json();
-        if(newVideos.length > 0){
-            newVideosBuffer = newVideos.concat(newVideosBuffer);
-            const banner = document.getElementById('new-banner');
-            banner.style.display = 'block';
-            banner.innerText = `${newVideosBuffer.length} new video${newVideosBuffer.length>1?'s':''} - Tap to refresh`;
-        }
-    }catch(e){}
-}, 5000);
+let feedPollInFlight = false;
 
-document.getElementById('new-banner').onclick = () => { location.reload(); }
+async function checkForNewVideos() {
+    if (document.hidden || feedPollInFlight) return;
+
+    feedPollInFlight = true;
+
+    try {
+        const res = await fetch(
+            `/api/feed?tab=${currentTab}&last_id=${lastId}`
+        );
+
+        if (!res.ok) return;
+
+        const newVideos = await res.json();
+
+        if (Array.isArray(newVideos) && newVideos.length > 0) {
+            newVideosBuffer = newVideos.concat(newVideosBuffer);
+
+            const banner = document.getElementById('new-banner');
+
+            if (banner) {
+                banner.style.display = 'block';
+                banner.innerText =
+                    `${newVideosBuffer.length} new video${newVideosBuffer.length > 1 ? 's' : ''} - Tap to refresh`;
+            }
+        }
+    } catch(e) {
+    } finally {
+        feedPollInFlight = false;
+    }
+}
+
+checkForNewVideos();
+setInterval(checkForNewVideos, 20000);
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        checkForNewVideos();
+    }
+});
+
+document.getElementById('new-banner').onclick = () => {
+    location.reload();
+};
 
 async function copyLink(videoId) {
     const link = window.location.origin + '/video/' + videoId;

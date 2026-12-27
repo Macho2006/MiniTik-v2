@@ -435,6 +435,58 @@
 }
 /* END MINITIK PREMIUM NAVIGATION DESIGN */
 
+/* MINITIK RESPONSIVE HEADER FIX */
+@media screen and (max-width: 480px) {
+
+    .top-nav {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        box-sizing: border-box;
+        padding: calc(12px + env(safe-area-inset-top))
+                 96px 8px 8px;
+    }
+
+    .top-tabs {
+        flex: 1 1 0;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        display: flex;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        gap: 2px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        scrollbar-width: none;
+    }
+
+    .top-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .top-tabs a,
+    .top-tabs a.active {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 8px 7px;
+        font-size: 12px;
+    }
+
+    .admin-shortcut {
+        right: 52px;
+        top: calc(13px + env(safe-area-inset-top));
+    }
+
+    .search-icon {
+        right: 8px;
+        top: calc(13px + env(safe-area-inset-top));
+    }
+}
+/* END MINITIK RESPONSIVE HEADER FIX */
+
+
 </style>
 </head>
 <body>
@@ -527,29 +579,51 @@
 
 <script>
 let notifInterval = null;
+let notifCheckInFlight = false;
 
 async function checkNotifications(){
-    try{
+    if (document.hidden || notifCheckInFlight) return;
+
+    notifCheckInFlight = true;
+
+    try {
         const res = await fetch('/api/notifications_count');
-        if(res.status === 401){
+
+        if (res.status === 401) {
             clearInterval(notifInterval);
+            notifInterval = null;
             return;
         }
+
+        if (!res.ok) return;
+
         const data = await res.json();
         const badge = document.getElementById('notif-badge');
-        if(data.count > 0){
+
+        if (!badge) return;
+
+        if (data.count > 0) {
             badge.innerText = data.count > 9 ? '9+' : data.count;
             badge.style.display = 'flex';
-        }else{
+        } else {
             badge.style.display = 'none';
         }
-    }catch(e){}
+    } catch(e) {
+    } finally {
+        notifCheckInFlight = false;
+    }
 }
 
 {% if current_user.is_authenticated %}
 checkNotifications();
-notifInterval = setInterval(checkNotifications, 20000);
+notifInterval = setInterval(checkNotifications, 30000);
 {% endif %}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        checkNotifications();
+    }
+});
 </script>
 </body>
 </html>
