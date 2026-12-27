@@ -1326,6 +1326,141 @@ def follow_ajax(username):
     return jsonify({'status': status})
 # ===== END NEW =====
 
+# ===== MINITIK ASYNC POST UPLOAD =====
+@app.route('/upload/progress')
+@login_required
+def upload_progress():
+    return render_template('upload_progress.html')
+
+
+@app.route('/api/upload_post_async', methods=['POST'])
+@login_required
+def upload_post_async():
+    try:
+        validate_csrf(
+            request.headers.get('X-CSRFToken')
+            or request.form.get('csrf_token', '')
+        )
+    except Exception:
+        return jsonify({
+            'success': False,
+            'error': 'Security token expired. Please try uploading again.'
+        }), 400
+
+    upload_file = request.files.get('video')
+    caption = request.form.get('caption', '')
+    filter_choice = request.form.get('filter', 'None')
+
+    if not upload_file or not upload_file.filename:
+        return jsonify({
+            'success': False,
+            'error': 'Select a photo or video first.'
+        }), 400
+
+    if not allowed_file(upload_file.filename):
+        return jsonify({
+            'success': False,
+            'error': 'Unsupported photo or video format.'
+        }), 400
+
+    safe_filename = secure_filename(upload_file.filename)
+    extension = safe_filename.rsplit('.', 1)[-1].lower()
+    video_extensions = {'mp4', 'mov', 'avi', 'webm'}
+    resource_type = 'video' if extension in video_extensions else 'image'
+
+    cover_file = request.files.get('cover')
+
+    if cover_file and cover_file.filename:
+        if resource_type != 'video' or cover_file.mimetype != 'image/jpeg':
+            return jsonify({
+                'success': False,
+                'error': 'The video cover must be a JPEG image.'
+            }), 400
+
+    conn = None
+
+    try:
+        upload_result = cloudinary.uploader.upload(
+            upload_file,
+            resource_type=resource_type,
+            folder='minitik_videos',
+            quality='auto',
+            fetch_format='auto'
+        )
+
+        file_url = upload_result.get('secure_url')
+
+        if not file_url:
+            raise RuntimeError("Media storage did not return a file URL.")
+
+        cover_url = None
+
+        if cover_file and cover_file.filename:
+            cover_result = cloudinary.uploader.upload(
+                cover_file,
+                resource_type='image',
+                folder='minitik_covers'
+            )
+
+            cover_url = cover_result.get('secure_url')
+
+            if not cover_url:
+                raise RuntimeError("Cover storage did not return a file URL.")
+
+        conn = get_db()
+        c = conn.cursor()
+
+        c.execute(
+            """INSERT INTO videos
+               (username, video, caption, timestamp, filter, type, cover)
+               VALUES (%s, %s, %s, %s, %s, %s, %s)
+               RETURNING id""",
+            (
+                current_user.username,
+                file_url,
+                caption,
+                time.time(),
+                filter_choice,
+                resource_type,
+                cover_url
+            )
+        )
+
+        video_row = c.fetchone()
+        save_video_hashtags(c, video_row['id'], caption)
+        conn.commit()
+
+        return jsonify({
+            'success': True,
+            'message': 'Your post has been published.',
+            'post_id': str(video_row['id'])
+        }), 200
+
+    except Exception as e:
+        if conn:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+
+        print(
+            f"MINITIK ASYNC POST UPLOAD ERROR: {type(e).__name__}: {e}",
+            flush=True
+        )
+
+        return jsonify({
+            'success': False,
+            'error': 'Upload could not be completed. Please try again.'
+        }), 500
+
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+# ===== END MINITIK ASYNC POST UPLOAD =====
+
 # ===== FIXED UPLOAD ROUTE =====
 @app.route('/upload', methods=['GET', 'POST'])
 @login_required
