@@ -1380,13 +1380,23 @@ def upload_post_async():
     conn = None
 
     try:
-        upload_result = cloudinary.uploader.upload(
-            upload_file,
-            resource_type=resource_type,
-            folder='minitik_videos',
-            quality='auto',
-            fetch_format='auto'
-        )
+        if resource_type == 'video':
+            upload_result = cloudinary.uploader.upload_large(
+                upload_file.stream,
+                resource_type='video',
+                folder='minitik_videos',
+                quality='auto',
+                fetch_format='auto',
+                chunk_size=6 * 1024 * 1024
+            )
+        else:
+            upload_result = cloudinary.uploader.upload(
+                upload_file,
+                resource_type='image',
+                folder='minitik_videos',
+                quality='auto',
+                fetch_format='auto'
+            )
 
         file_url = upload_result.get('secure_url')
 
@@ -1460,6 +1470,13 @@ def upload_post_async():
             except Exception:
                 pass
 # ===== END MINITIK ASYNC POST UPLOAD =====
+
+# ===== MINITIK LITE CREATE STUDIO =====
+@app.route('/upload/lite', methods=['GET'])
+@login_required
+def upload_lite():
+    return render_template('upload_lite.html')
+# ===== END MINITIK LITE CREATE STUDIO =====
 
 # ===== FIXED UPLOAD ROUTE =====
 @app.route('/upload', methods=['GET', 'POST'])

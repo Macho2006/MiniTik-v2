@@ -1,0 +1,2076 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+#mt-create {
+    --pink:#ff2458;
+    --panel:#17171e;
+    --line:#30303b;
+    color:#fff;
+    width:min(100%,720px);
+    margin:0 auto;
+    padding:18px 14px 38px;
+    box-sizing:border-box;
+}
+#mt-create * { box-sizing:border-box; }
+.mt-head {
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:18px;
+}
+.mt-head h1 {font-size:25px;margin:0;font-weight:900;}
+.mt-back {color:#ff6688;text-decoration:none;font-weight:700;}
+.mt-card {
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:15px;margin-bottom:14px;
+}
+.mt-kicker {color:#a5a5b2;font-size:12px;font-weight:800;letter-spacing:1px;}
+.mt-pick {
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:9px;min-height:150px;
+    border:1.5px dashed #555563;border-radius:16px;
+    background:#101015;text-align:center;padding:20px;
+    cursor:pointer;
+}
+.mt-pick strong {font-size:16px;}
+.mt-pick span {font-size:12px;color:#9999a8;}
+.mt-pick input {display:none;}
+.mt-preview-wrap {
+    display:none;position:relative;background:#08080b;
+    border-radius:16px;overflow:hidden;margin-top:14px;
+    min-height:180px;align-items:center;justify-content:center;
+}
+.mt-preview-wrap img,.mt-preview-wrap video {
+    display:block;width:100%;max-height:62vh;object-fit:contain;
+}
+.mt-preview-wrap video {background:#000;}
+
+
+.mt-sound-panel {
+    margin:16px 0;
+    padding:15px;
+    background:linear-gradient(145deg,#191922,#101015);
+    border:1px solid #383844;
+    border-radius:17px;
+}
+.mt-sound-top {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:13px;
+}
+.mt-sound-top h4 {
+    margin:3px 0 0;
+    font-size:17px;
+}
+.mt-sound-search {
+    box-sizing:border-box;
+    width:100%;
+    padding:12px 13px;
+    color:#fff;
+    background:#252530;
+    border:1px solid #41414d;
+    border-radius:11px;
+    outline:none;
+    font-size:13px;
+}
+.mt-sound-list {
+    display:grid;
+    gap:8px;
+    max-height:260px;
+    overflow-y:auto;
+    margin:12px 0;
+}
+.mt-sound-item {
+    display:flex;
+    align-items:center;
+    gap:11px;
+    width:100%;
+    min-width:0;
+    padding:9px;
+    text-align:left;
+    color:#fff;
+    background:#20202a;
+    border:1px solid #383844;
+    border-radius:12px;
+}
+.mt-sound-item.selected {
+    border:1px solid #ff4775;
+    background:#30202b;
+}
+.mt-sound-cover {
+    width:46px;
+    height:46px;
+    flex:0 0 46px;
+    border-radius:9px;
+    object-fit:cover;
+    background:#393944;
+}
+.mt-sound-cover-empty {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:21px;
+}
+.mt-sound-info {
+    flex:1;
+    min-width:0;
+}
+.mt-sound-title {
+    display:block;
+    font-size:13px;
+    font-weight:800;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+.mt-sound-meta {
+    display:block;
+    margin-top:4px;
+    color:#aaaab7;
+    font-size:11px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+.mt-sound-select {
+    color:#ff6688;
+    font-size:11px;
+    font-weight:800;
+}
+.mt-sound-status {
+    color:#aaaab7;
+    font-size:12px;
+    line-height:1.5;
+    margin:9px 0;
+}
+.mt-sound-selected {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:11px;
+    background:#29202a;
+    border:1px solid #563044;
+    border-radius:12px;
+    margin-top:12px;
+}
+.mt-sound-selected strong {
+    display:block;
+    font-size:13px;
+}
+.mt-sound-selected small {
+    display:block;
+    color:#aaaab7;
+    margin-top:3px;
+    font-size:11px;
+}
+.mt-sound-remove {
+    margin-left:auto;
+    padding:8px 10px;
+    color:#ff9bb1;
+    background:#38212b;
+    border:0;
+    border-radius:9px;
+    font-size:11px;
+}
+.mt-mixer-control {
+    margin-top:15px;
+}
+.mt-mixer-control label {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    font-size:12px;
+    color:#e4e4ed;
+}
+.mt-mixer-control strong {
+    color:#ff7895;
+    font-variant-numeric:tabular-nums;
+}
+.mt-mixer-control input {
+    width:100%;
+    margin-top:8px;
+    accent-color:#ff2458;
+}
+.mt-mixer-buttons {
+    display:flex;
+    gap:9px;
+    margin-top:14px;
+}
+.mt-mixer-buttons button {
+    flex:1;
+}
+.mt-mixer-preview {
+    background:#ff2458 !important;
+    color:white !important;
+    border:0 !important;
+}
+.mt-mixer-note {
+    color:#9999a8;
+    font-size:11px;
+    line-height:1.5;
+    margin:11px 0 0;
+}
+
+.mt-trim-panel {
+    margin-top:16px;
+    padding:13px;
+    background:#101015;
+    border:1px solid #383844;
+    border-radius:15px;
+}
+.mt-trim-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:11px;
+    font-size:13px;
+    font-weight:800;
+}
+.mt-trim-duration {
+    color:#ff6688;
+    font-variant-numeric:tabular-nums;
+}
+.mt-filmstrip {
+    display:flex;
+    width:100%;
+    height:66px;
+    overflow:hidden;
+    border-radius:9px;
+    background:#252530;
+    gap:2px;
+}
+.mt-filmstrip img {
+    display:block;
+    min-width:0;
+    flex:1;
+    width:0;
+    height:66px;
+    object-fit:cover;
+}
+.mt-trim-selection {
+    position:relative;
+    margin:12px 0 7px;
+    height:34px;
+    border-radius:8px;
+    background:#383843;
+    touch-action:pan-y;
+}
+.mt-trim-selection::before {
+    content:"";
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:var(--trim-start, 0%);
+    right:calc(100% - var(--trim-end, 100%));
+    border:2px solid #ff2458;
+    border-radius:7px;
+    pointer-events:none;
+}
+.mt-trim-selection::after {
+    content:"";
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:var(--trim-start, 0%);
+    width:var(--trim-width, 100%);
+    background:rgba(255,36,88,.12);
+    pointer-events:none;
+}
+.mt-trim-ranges {
+    display:grid;
+    gap:10px;
+    margin-top:12px;
+}
+.mt-trim-ranges label {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    color:#d5d5df;
+    font-size:12px;
+}
+.mt-trim-ranges input {
+    display:block;
+    width:100%;
+    accent-color:#ff2458;
+    margin-top:5px;
+}
+.mt-trim-times {
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    font-size:12px;
+    color:#bdbdc9;
+    font-variant-numeric:tabular-nums;
+}
+.mt-trim-help {
+    color:#9999a8;
+    font-size:11px;
+    line-height:1.5;
+    margin:10px 0 0;
+}
+
+
+
+.mt-slideshow-list {
+    display:grid;
+    gap:8px;
+    margin:13px 0;
+}
+.mt-slide-item {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-width:0;
+    padding:8px;
+    background:#22222d;
+    border:1px solid #393945;
+    border-radius:12px;
+}
+.mt-slide-item img {
+    width:58px;
+    height:65px;
+    object-fit:cover;
+    border-radius:8px;
+    background:#111;
+}
+.mt-slide-info {
+    flex:1;
+    min-width:0;
+    overflow:hidden;
+}
+.mt-slide-info strong {
+    display:block;
+    font-size:12px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+.mt-slide-info small {
+    color:#aaaab7;
+    font-size:11px;
+}
+.mt-slide-buttons {
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+.mt-slide-buttons button {
+    min-width:34px;
+    min-height:29px;
+    border:1px solid #494955;
+    border-radius:7px;
+    color:#fff;
+    background:#30303b;
+}
+.mt-slideshow-settings {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+    margin:13px 0;
+}
+.mt-slideshow-settings label {
+    color:#c9c9d4;
+    font-size:12px;
+    align-self:end;
+}
+.mt-slideshow-settings select {
+    width:100%;
+    min-width:0;
+    padding:11px;
+    border-radius:10px;
+    color:#fff;
+    background:#252530;
+    border:1px solid #41414d;
+}
+#mt-slideshow-preview {
+    width:100%;
+    margin-top:8px;
+}
+
+#mt-photo-stage {
+    display:none;
+    position:relative;
+    width:100%;
+    max-height:62vh;
+    margin:0 auto;
+    overflow:hidden;
+    touch-action:none;
+}
+#mt-photo-stage img {
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:62vh;
+    object-fit:contain;
+    transform-origin:center center;
+}
+#mt-crop-frame {
+    position:absolute;
+    left:10%;
+    top:10%;
+    width:80%;
+    height:80%;
+    border:2px solid #fff;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.48);
+    cursor:move;
+    touch-action:none;
+}
+#mt-crop-frame::before {
+    content:"";
+    position:absolute;
+    inset:33.333%;
+    border:1px solid rgba(255,255,255,.65);
+    pointer-events:none;
+}
+#mt-crop-resize {
+    position:absolute;
+    width:24px;
+    height:24px;
+    right:-7px;
+    bottom:-7px;
+    border:3px solid #fff;
+    border-radius:6px;
+    background:var(--pink);
+    touch-action:none;
+}
+
+.mt-file-name {font-size:12px;color:#aaa;margin-top:9px;overflow-wrap:anywhere;}
+.mt-tools {display:none;margin-top:16px;}
+.mt-tools h3 {font-size:15px;margin:0 0 12px;}
+.mt-filter-row {display:flex;gap:8px;overflow-x:auto;padding-bottom:7px;}
+.mt-filter {
+    flex:0 0 auto;border:1px solid #42424e;background:#22222b;
+    color:#ddd;border-radius:20px;padding:9px 14px;font-weight:700;
+}
+.mt-filter.active {background:#512033;border-color:var(--pink);color:#fff;}
+.mt-range {margin:14px 0;}
+.mt-range label {display:flex;justify-content:space-between;font-size:12px;color:#ddd;margin-bottom:7px;}
+.mt-range input {width:100%;accent-color:var(--pink);}
+.mt-actions {display:flex;gap:9px;flex-wrap:wrap;margin-top:13px;}
+.mt-secondary {
+    flex:1;min-height:42px;border:1px solid #41414d;
+    border-radius:12px;background:#24242d;color:#fff;font-weight:700;
+}
+.mt-caption {width:100%;min-height:105px;resize:vertical;
+    background:#101015;color:#fff;border:1px solid #393944;
+    border-radius:13px;padding:13px;font:inherit;margin-top:10px;}
+.mt-publish {
+    width:100%;min-height:52px;border:0;border-radius:14px;
+    background:linear-gradient(110deg,#ff2458,#d90054);
+    color:white;font-size:16px;font-weight:900;margin-top:14px;
+}
+.mt-publish:disabled {opacity:.55;}
+.mt-status {display:none;margin-top:12px;padding:12px;border-radius:12px;
+    background:#24242d;color:#ddd;font-size:13px;line-height:1.5;}
+.mt-progress {height:7px;background:#34343e;border-radius:9px;overflow:hidden;margin-top:9px;}
+.mt-progress span {display:block;width:0;height:100%;background:var(--pink);transition:width .15s;}
+.mt-hint {font-size:12px;color:#9999a8;line-height:1.5;margin:10px 0 0;}
+</style>
+
+<div id="mt-create">
+    <div class="mt-head">
+        <h1>Create post</h1>
+        <a class="mt-back" href="/">Cancel</a>
+    </div>
+
+
+<section class="mt-card" id="mt-camera-card">
+    <div class="mt-kicker">CAMERA STUDIO</div>
+
+    <div class="mt-actions">
+        <button class="mt-secondary" type="button" id="mt-camera-open">
+            Open camera
+        </button>
+    </div>
+
+    <div id="mt-camera-panel" style="display:none;margin-top:14px;">
+        <video id="mt-camera-preview"
+               autoplay muted playsinline
+               style="width:100%;max-height:55vh;object-fit:contain;background:#000;border-radius:15px;">
+        </video>
+
+        <div class="mt-actions">
+            <button class="mt-secondary" type="button" id="mt-camera-photo">
+                Take photo
+            </button>
+            <button class="mt-secondary" type="button" id="mt-camera-record">
+                Start recording
+            </button>
+        </div>
+
+        <div class="mt-actions">
+            <button class="mt-secondary" type="button" id="mt-camera-switch">
+                Switch camera
+            </button>
+            <button class="mt-secondary" type="button" id="mt-camera-close">
+                Close camera
+            </button>
+        </div>
+    </div>
+
+    <p class="mt-hint" id="mt-camera-status" role="status" aria-live="polite">
+        Open your camera to take a photo or record a video directly.
+    </p>
+
+    <canvas id="mt-camera-canvas" hidden></canvas>
+</section>
+
+<section class="mt-card">
+        <div class="mt-kicker">STEP 1 · CHOOSE MEDIA</div>
+        <label class="mt-pick" for="mt-media">
+            <span style="font-size:32px">＋</span>
+            <strong>Select photo or video</strong>
+            <span>Choose media from your device</span>
+            <input id="mt-media" type="file" accept="image/*,video/*" multiple>
+        </label>
+
+        <div class="mt-preview-wrap" id="mt-preview-wrap">
+            <div id="mt-photo-stage">
+                <img id="mt-photo" alt="Selected photo preview">
+                <div id="mt-crop-frame" aria-label="Photo crop selection">
+                    <span id="mt-crop-resize" aria-label="Resize crop area"></span>
+                </div>
+            </div>
+            <video id="mt-video" controls playsinline></video>
+        </div>
+        <div class="mt-file-name" id="mt-file-name"></div>
+    </section>
+
+    <section class="mt-card mt-tools" id="mt-photo-tools">
+        <div class="mt-kicker">STEP 2 · PHOTO EDITOR</div>
+        <h3>Choose your look</h3>
+        <div class="mt-filter-row">
+            <button class="mt-filter active" type="button" data-filter="none">Original</button>
+            <button class="mt-filter" type="button" data-filter="contrast(1.12) saturate(1.2)">Vivid</button>
+            <button class="mt-filter" type="button" data-filter="contrast(1.12) saturate(.82) sepia(.12)">Warm</button>
+            <button class="mt-filter" type="button" data-filter="grayscale(1) contrast(1.12)">Mono</button>
+            <button class="mt-filter" type="button" data-filter="sepia(.28) saturate(1.25)">Vintage</button>
+        </div>
+        <div class="mt-range">
+            <label for="mt-bright"><span>Brightness</span><span id="mt-bright-value">100%</span></label>
+            <input id="mt-bright" type="range" min="50" max="150" value="100">
+        </div>
+        <div class="mt-range">
+            <label for="mt-contrast"><span>Contrast</span><span id="mt-contrast-value">100%</span></label>
+            <input id="mt-contrast" type="range" min="50" max="150" value="100">
+        </div>
+        <div class="mt-range">
+            <label for="mt-saturation"><span>Saturation</span><span id="mt-saturation-value">100%</span></label>
+            <input id="mt-saturation" type="range" min="0" max="200" value="100">
+        </div>
+        <p class="mt-hint">Drag inside the crop frame to move it. Drag its bottom-right handle to resize it.</p>
+        <div class="mt-actions">
+            <button class="mt-secondary" type="button" id="mt-rotate">↻ Rotate</button>
+            <button class="mt-secondary" type="button" id="mt-reset">Reset edits</button>
+        </div>
+        <p class="mt-hint">Photo adjustments are applied to the exported image before publishing.</p>
+    </section>
+
+        <div class="mt-sound-panel" id="mt-sound-panel">
+            <div class="mt-sound-top">
+                <div>
+                    <div class="mt-kicker">VIDEO SOUND STUDIO</div>
+                    <h4>Add music to your video</h4>
+                </div>
+                <span style="font-size:22px">♫</span>
+            </div>
+
+            <input
+                class="mt-sound-search"
+                id="mt-sound-search"
+                type="search"
+                placeholder="Search sounds, artists or categories..."
+                autocomplete="off"
+            >
+
+            <div class="mt-sound-status" id="mt-sound-status">
+                Loading MiniTik sounds...
+            </div>
+
+            <div class="mt-sound-list" id="mt-sound-list"></div>
+
+            <div class="mt-sound-selected" id="mt-sound-selected" hidden>
+                <div style="font-size:22px">♫</div>
+                <div style="min-width:0;flex:1">
+                    <strong id="mt-selected-sound-title">No sound selected</strong>
+                    <small id="mt-selected-sound-artist"></small>
+                </div>
+                <button class="mt-sound-remove" id="mt-sound-remove" type="button">
+                    Remove
+                </button>
+            </div>
+
+            <div class="mt-mixer-control">
+                <label for="mt-original-volume">
+                    <span>Original video sound</span>
+                    <strong id="mt-original-volume-value">100%</strong>
+                </label>
+                <input id="mt-original-volume" type="range" min="0" max="100" value="100">
+            </div>
+
+            <div class="mt-mixer-control">
+                <label for="mt-music-volume">
+                    <span>Added music volume</span>
+                    <strong id="mt-music-volume-value">70%</strong>
+                </label>
+                <input id="mt-music-volume" type="range" min="0" max="100" value="70">
+            </div>
+
+            <div class="mt-mixer-buttons">
+                <button class="mt-secondary mt-mixer-preview" id="mt-mix-preview" type="button">
+                    ▶ Preview final mix
+                </button>
+            </div>
+
+            <p class="mt-mixer-note">
+                Original sound and selected music are mixed together during video export.
+                Use the preview to check their balance before publishing.
+            </p>
+        </div>
+
+
+<section class="mt-card mt-tools" id="mt-slideshow-tools">
+    <div class="mt-kicker">PHOTO STORY STUDIO</div>
+    <h3>Build your photo slideshow</h3>
+    <p class="mt-hint">Your selected photos become one video. Arrange them in the order you want.</p>
+
+    <div id="mt-slideshow-list" class="mt-slideshow-list"></div>
+
+    <div class="mt-slideshow-settings">
+        <label for="mt-slide-duration">Time per photo</label>
+        <select id="mt-slide-duration">
+            <option value="2">2 seconds</option>
+            <option value="3" selected>3 seconds</option>
+            <option value="4">4 seconds</option>
+            <option value="5">5 seconds</option>
+            <option value="6">6 seconds</option>
+            <option value="8">8 seconds</option>
+        </select>
+
+        <label for="mt-slide-transition">Transition</label>
+        <select id="mt-slide-transition">
+            <option value="fade" selected>Soft fade</option>
+            <option value="slide">Slide</option>
+            <option value="none">Cut</option>
+        </select>
+    </div>
+
+    <button class="mt-secondary" type="button" id="mt-slideshow-preview">
+        Render slideshow preview
+    </button>
+    <div id="mt-slideshow-preview-status" class="mt-hint" role="status"></div>
+    <video id="mt-slideshow-result" controls playsinline
+        style="display:none;width:100%;margin-top:12px;border-radius:13px;background:#000;">
+    </video>
+</section>
+
+    <section class="mt-card mt-tools" id="mt-video-tools">
+        <div class="mt-kicker">STEP 2 · VIDEO PREVIEW</div>
+        <h3>Review your video</h3>
+
+
+
+
+<div class="mt-trim-panel" id="mt-trim-panel">
+            <div class="mt-trim-heading">
+                <span>VIDEO TIMELINE</span>
+                <span class="mt-trim-duration" id="mt-trim-duration">Loading video...</span>
+            </div>
+
+            <div class="mt-filmstrip" id="mt-filmstrip" aria-label="Video frame thumbnails">
+                <span class="mt-trim-help">Preparing video frames...</span>
+            </div>
+
+            <div class="mt-trim-selection" id="mt-trim-selection"></div>
+
+            <div class="mt-trim-ranges">
+                <div>
+                    <label for="mt-trim-start">
+                        <span>TRIM START</span>
+                        <strong id="mt-trim-start-label">00:00</strong>
+                    </label>
+                    <input id="mt-trim-start" type="range" min="0" max="1000" value="0">
+                </div>
+
+                <div>
+                    <label for="mt-trim-end">
+                        <span>TRIM END</span>
+                        <strong id="mt-trim-end-label">00:00</strong>
+                    </label>
+                    <input id="mt-trim-end" type="range" min="0" max="1000" value="1000">
+                </div>
+            </div>
+
+            <div class="mt-trim-times">
+                <span id="mt-trim-kept">Selected: 00:00</span>
+                <span id="mt-trim-removed">Removed: 00:00</span>
+            </div>
+
+            <p class="mt-trim-help">
+                The thumbnails show your actual video. The selected section is outlined in pink.
+                Everything outside the selected start and end points will be removed from the exported clip.
+            </p>
+        </div>
+
+        <div class="mt-actions">
+            <button class="mt-secondary" type="button" id="mt-video-play">Play / pause</button>
+            <button class="mt-secondary" type="button" id="mt-cover">Use current frame as cover</button>
+        </div>
+        <p class="mt-hint" id="mt-cover-status">Video will be uploaded in its original quality. You can choose a cover frame from the preview.</p>
+    </section>
+
+    <section class="mt-card">
+        <div class="mt-kicker">STEP 3 · CAPTION</div>
+        <textarea class="mt-caption" id="mt-caption" maxlength="2200"
+            placeholder="Write a caption... Add hashtags to help people discover your post."></textarea>
+        <button class="mt-publish" type="button" id="mt-publish" disabled>Publish post</button>
+        <div class="mt-status" id="mt-status" role="status" aria-live="polite">
+            <div id="mt-status-text">Preparing upload...</div>
+            <div class="mt-progress"><span id="mt-progress-fill"></span></div>
+        </div>
+    </section>
+</div>
+
+<canvas id="mt-export-canvas" hidden></canvas>
+<script src="{{ url_for('static', filename='minitik_lite_camera.js') }}"></script>
+<script>
+(() => {
+    const input = document.getElementById('mt-media');
+    const photo = document.getElementById('mt-photo');
+    const video = document.getElementById('mt-video');
+    const preview = document.getElementById('mt-preview-wrap');
+    const photoTools = document.getElementById('mt-photo-tools');
+    const videoTools = document.getElementById('mt-video-tools');
+    const publish = document.getElementById('mt-publish');
+    const status = document.getElementById('mt-status');
+    const statusText = document.getElementById('mt-status-text');
+    const progressFill = document.getElementById('mt-progress-fill');
+    const canvas = document.getElementById('mt-export-canvas');
+
+    let selectedFile = null;
+    let selectedPhotos = [];
+    let slideshowMode = false;
+    let objectUrl = null;
+    let isPhoto = false;
+    let filter = 'none';
+    let rotation = 0;
+    let coverBlob = null;
+    let busy = false;
+
+    const sliders = {
+        bright: document.getElementById('mt-bright'),
+        contrast: document.getElementById('mt-contrast'),
+        saturation: document.getElementById('mt-saturation')
+    };
+
+    function photoFilter() {
+        const b = sliders.bright.value;
+        const c = sliders.contrast.value;
+        const s = sliders.saturation.value;
+        const extra = filter === 'none' ? '' : filter;
+        return `brightness(${b}%) contrast(${c}%) saturate(${s}%) ${extra}`;
+    }
+
+    function updatePhotoPreview() {
+        photo.style.filter = photoFilter();
+        photo.style.transform = `rotate(${rotation}deg)`;
+    }
+
+    const photoStage = document.getElementById('mt-photo-stage');
+    const cropFrame = document.getElementById('mt-crop-frame');
+    const cropResize = document.getElementById('mt-crop-resize');
+
+    let cropBox = {x:0.10, y:0.10, w:0.80, h:0.80};
+    let cropPointer = null;
+
+    function drawCropFrame() {
+        cropFrame.style.left = `${cropBox.x * 100}%`;
+        cropFrame.style.top = `${cropBox.y * 100}%`;
+        cropFrame.style.width = `${cropBox.w * 100}%`;
+        cropFrame.style.height = `${cropBox.h * 100}%`;
+    }
+
+    function resetCropFrame() {
+        cropBox = {x:0.10, y:0.10, w:0.80, h:0.80};
+        drawCropFrame();
+    }
+
+    function cropPoint(event) {
+        const rect = photoStage.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+            y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+        };
+    }
+
+    cropFrame.addEventListener('pointerdown', event => {
+        if (event.target === cropResize) return;
+        event.preventDefault();
+        cropFrame.setPointerCapture(event.pointerId);
+        const point = cropPoint(event);
+        cropPointer = {
+            mode:'move',
+            start:point,
+            original:{...cropBox}
+        };
+    });
+
+    cropResize.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        cropResize.setPointerCapture(event.pointerId);
+        cropPointer = {
+            mode:'resize',
+            start:cropPoint(event),
+            original:{...cropBox}
+        };
+    });
+
+    function moveCrop(event) {
+        if (!cropPointer) return;
+
+        const point = cropPoint(event);
+        const dx = point.x - cropPointer.start.x;
+        const dy = point.y - cropPointer.start.y;
+        const original = cropPointer.original;
+
+        if (cropPointer.mode === 'move') {
+            cropBox.x = Math.max(0, Math.min(1 - original.w, original.x + dx));
+            cropBox.y = Math.max(0, Math.min(1 - original.h, original.y + dy));
+        } else {
+            cropBox.w = Math.max(0.12, Math.min(1 - original.x, original.w + dx));
+            cropBox.h = Math.max(0.12, Math.min(1 - original.y, original.h + dy));
+        }
+
+        drawCropFrame();
+    }
+
+    cropFrame.addEventListener('pointermove', moveCrop);
+    cropResize.addEventListener('pointermove', moveCrop);
+
+    function finishCrop(event) {
+        cropPointer = null;
+    }
+
+    cropFrame.addEventListener('pointerup', finishCrop);
+    cropFrame.addEventListener('pointercancel', finishCrop);
+    cropResize.addEventListener('pointerup', finishCrop);
+    cropResize.addEventListener('pointercancel', finishCrop);
+
+    function resetEditor() {
+        filter = 'none';
+        rotation = 0;
+        Object.values(sliders).forEach(el => el.value = 100);
+        document.querySelectorAll('.mt-filter').forEach((el, i) => el.classList.toggle('active', i === 0));
+        ['bright','contrast','saturation'].forEach(key => {
+            document.getElementById(`mt-${key}-value`).textContent = '100%';
+        });
+        updatePhotoPreview();
+    }
+
+    input.addEventListener('change', () => {
+        const files = Array.from(input.files || []);
+        if (!files.length) return;
+
+        const allImages = files.every(file => file.type.startsWith('image/'));
+        const allVideos = files.every(file => file.type.startsWith('video/'));
+
+        if (!allImages && !allVideos) {
+            alert('Select either photos only or one video. Do not mix photos and videos.');
+            input.value = '';
+            return;
+        }
+
+        if (allVideos && files.length > 1) {
+            alert('Please select one video at a time.');
+            input.value = '';
+            return;
+        }
+
+        if (files.some(file => file.size > 49 * 1024 * 1024)) {
+            alert('Each selected file must be smaller than 49 MB.');
+            input.value = '';
+            return;
+        }
+
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+
+        selectedPhotos = allImages ? files : [];
+        slideshowMode = allImages && files.length > 1;
+        selectedFile = files[0];
+        objectUrl = URL.createObjectURL(selectedFile);
+        isPhoto = allImages;
+        coverBlob = null;
+
+        preview.style.display = 'flex';
+        photo.style.display = isPhoto ? 'block' : 'none';
+        video.style.display = isPhoto ? 'none' : 'block';
+        photoTools.style.display = isPhoto ? 'block' : 'none';
+        videoTools.style.display = isPhoto ? 'none' : 'block';
+
+        const slideshowTools = document.getElementById('mt-slideshow-tools');
+        slideshowTools.style.display = isPhoto ? 'block' : 'none';
+
+        document.getElementById('mt-file-name').textContent =
+            slideshowMode
+                ? `${files.length} photos selected · Slideshow`
+                : `${selectedFile.name} · ${(selectedFile.size / 1024 / 1024).toFixed(1)} MB`;
+
+        publish.disabled = false;
+        resetEditor();
+        resetCropFrame();
+        photoStage.style.display = isPhoto ? 'block' : 'none';
+
+        if (isPhoto) {
+            photo.onload = updatePhotoPreview;
+            photo.src = objectUrl;
+            renderSlideshowList();
+        } else {
+            selectedPhotos = [];
+            slideshowMode = false;
+            video.src = objectUrl;
+            video.load();
+        }
+
+        document.getElementById('mt-slideshow-result').style.display = 'none';
+        document.getElementById('mt-slideshow-preview-status').textContent = '';
+    });
+
+    document.querySelectorAll('.mt-filter').forEach(button => {
+        button.addEventListener('click', () => {
+            filter = button.dataset.filter;
+            document.querySelectorAll('.mt-filter').forEach(el => el.classList.toggle('active', el === button));
+            updatePhotoPreview();
+        });
+    });
+
+    Object.entries(sliders).forEach(([key, el]) => {
+        el.addEventListener('input', () => {
+            document.getElementById(`mt-${key}-value`).textContent = `${el.value}%`;
+            updatePhotoPreview();
+        });
+    });
+
+    document.getElementById('mt-rotate').addEventListener('click', () => {
+        rotation = (rotation + 90) % 360;
+        updatePhotoPreview();
+    });
+
+
+    document.getElementById('mt-reset').addEventListener('click', resetEditor);
+
+    document.getElementById('mt-video-play').addEventListener('click', () => {
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+    });
+
+
+    // ===== MINITIK LITE SOUND MIXER =====
+    const soundList = document.getElementById('mt-sound-list');
+    const soundSearch = document.getElementById('mt-sound-search');
+    const soundStatus = document.getElementById('mt-sound-status');
+    const selectedSoundBox = document.getElementById('mt-sound-selected');
+    const originalVolumeInput = document.getElementById('mt-original-volume');
+    const musicVolumeInput = document.getElementById('mt-music-volume');
+    const mixPreviewButton = document.getElementById('mt-mix-preview');
+
+    let soundLibrary = [];
+    let selectedSound = null;
+    let selectedAudioBuffer = null;
+
+    let audioContext = null;
+    let videoAudioSource = null;
+    let originalGain = null;
+    let musicGain = null;
+    let mixDestination = null;
+    let musicSource = null;
+    let mixPreviewActive = false;
+
+    function showSoundStatus(message) {
+        soundStatus.textContent = message;
+    }
+
+    function updateMixerVolumes() {
+        const original = Number(originalVolumeInput.value) / 100;
+        const music = Number(musicVolumeInput.value) / 100;
+
+        document.getElementById('mt-original-volume-value').textContent =
+            `${originalVolumeInput.value}%`;
+
+        document.getElementById('mt-music-volume-value').textContent =
+            `${musicVolumeInput.value}%`;
+
+        if (originalGain && audioContext) {
+            originalGain.gain.setTargetAtTime(
+                original,
+                audioContext.currentTime,
+                0.025
+            );
+        }
+
+        if (musicGain && audioContext) {
+            musicGain.gain.setTargetAtTime(
+                music,
+                audioContext.currentTime,
+                0.025
+            );
+        }
+    }
+
+    async function ensureAudioMix() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+            throw new Error('Audio mixing is not supported by this browser.');
+        }
+
+        if (!audioContext) {
+            audioContext = new AudioContextClass();
+
+            videoAudioSource = audioContext.createMediaElementSource(video);
+            originalGain = audioContext.createGain();
+            musicGain = audioContext.createGain();
+            mixDestination = audioContext.createMediaStreamDestination();
+
+            videoAudioSource.connect(originalGain);
+
+            originalGain.connect(audioContext.destination);
+            originalGain.connect(mixDestination);
+
+            musicGain.connect(audioContext.destination);
+            musicGain.connect(mixDestination);
+
+            updateMixerVolumes();
+        }
+
+        if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+        }
+
+        return audioContext;
+    }
+
+    async function loadSelectedSound(sound) {
+        selectedSound = sound;
+        selectedAudioBuffer = null;
+
+        selectedSoundBox.hidden = false;
+        document.getElementById('mt-selected-sound-title').textContent = sound.title;
+        document.getElementById('mt-selected-sound-artist').textContent =
+            `${sound.artist || 'MiniTik sound library'} · ${sound.category || 'Music'}`;
+
+        showSoundStatus(`Loading "${sound.title}"...`);
+
+        try {
+            await ensureAudioMix();
+
+            const response = await fetch(sound.audio_url, {
+                mode:'cors',
+                credentials:'omit'
+            });
+
+            if (!response.ok) {
+                throw new Error('The sound file could not be downloaded.');
+            }
+
+            const bytes = await response.arrayBuffer();
+            selectedAudioBuffer = await audioContext.decodeAudioData(bytes);
+
+            showSoundStatus(`"${sound.title}" is ready to use.`);
+            renderSoundLibrary();
+
+        } catch (error) {
+            selectedAudioBuffer = null;
+            showSoundStatus(
+                error.message || 'Could not load this sound. Please try another track.'
+            );
+        }
+    }
+
+    function renderSoundLibrary() {
+        const query = soundSearch.value.trim().toLowerCase();
+
+        const filtered = soundLibrary.filter(sound => {
+            const text = `${sound.title} ${sound.artist} ${sound.category}`.toLowerCase();
+            return text.includes(query);
+        });
+
+        soundList.replaceChildren();
+
+        if (!filtered.length) {
+            const empty = document.createElement('div');
+            empty.className = 'mt-sound-status';
+            empty.textContent = soundLibrary.length
+                ? 'No sounds match your search.'
+                : 'No sounds have been added to the MiniTik library yet.';
+            soundList.appendChild(empty);
+            return;
+        }
+
+        filtered.forEach(sound => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'mt-sound-item';
+
+            if (selectedSound && selectedSound.id === sound.id) {
+                button.classList.add('selected');
+            }
+
+            if (sound.cover_url) {
+                const cover = document.createElement('img');
+                cover.className = 'mt-sound-cover';
+                cover.src = sound.cover_url;
+                cover.alt = '';
+                cover.loading = 'lazy';
+                button.appendChild(cover);
+            } else {
+                const cover = document.createElement('div');
+                cover.className = 'mt-sound-cover mt-sound-cover-empty';
+                cover.textContent = '♫';
+                button.appendChild(cover);
+            }
+
+            const info = document.createElement('span');
+            info.className = 'mt-sound-info';
+
+            const title = document.createElement('span');
+            title.className = 'mt-sound-title';
+            title.textContent = sound.title;
+
+            const meta = document.createElement('span');
+            meta.className = 'mt-sound-meta';
+            meta.textContent = `${sound.artist || 'MiniTik'} · ${sound.category || 'Music'}`;
+
+            info.append(title, meta);
+
+            const action = document.createElement('span');
+            action.className = 'mt-sound-select';
+            action.textContent =
+                selectedSound && selectedSound.id === sound.id ? 'SELECTED' : 'USE';
+
+            button.append(info, action);
+            button.addEventListener('click', () => loadSelectedSound(sound));
+
+            soundList.appendChild(button);
+        });
+    }
+
+    async function loadSoundLibrary() {
+        try {
+            const response = await fetch('/api/sounds', {
+                credentials:'same-origin'
+            });
+
+            if (!response.ok) {
+                throw new Error('Could not access the MiniTik sound library.');
+            }
+
+            const result = await response.json();
+
+            soundLibrary = (result.sounds || []).map(row => ({
+                id: row[0],
+                title: row[1] || 'Untitled sound',
+                artist: row[2] || '',
+                category: row[3] || '',
+                audio_url: row[4],
+                cover_url: row[5] || '',
+                duration: Number(row[6]) || 0
+            })).filter(sound => sound.audio_url);
+
+            renderSoundLibrary();
+
+            showSoundStatus(
+                soundLibrary.length
+                    ? `${soundLibrary.length} sounds available. Select a track to add it.`
+                    : 'The sound library is empty. An administrator can add tracks.'
+            );
+
+        } catch (error) {
+            showSoundStatus(error.message || 'Could not load sounds.');
+        }
+    }
+
+    function stopMusicSource() {
+        if (musicSource) {
+            try {
+                musicSource.stop();
+            } catch (_) {}
+            musicSource.disconnect();
+            musicSource = null;
+        }
+    }
+
+    function startMusicSource() {
+        stopMusicSource();
+
+        if (!selectedAudioBuffer || !audioContext) return;
+
+        musicSource = audioContext.createBufferSource();
+        musicSource.buffer = selectedAudioBuffer;
+        musicSource.loop = true;
+        musicSource.connect(musicGain);
+        musicSource.start();
+    }
+
+    async function previewFinalMix() {
+        if (mixPreviewActive) {
+            video.pause();
+            stopMusicSource();
+            mixPreviewActive = false;
+            mixPreviewButton.textContent = '▶ Preview final mix';
+            return;
+        }
+
+        try {
+            await ensureAudioMix();
+
+            if (selectedSound && !selectedAudioBuffer) {
+                throw new Error('Wait for the selected music to finish loading.');
+            }
+
+            updateMixerVolumes();
+
+            if (videoDuration) {
+                await seekVideoTo(trimStart);
+            }
+
+            startMusicSource();
+            await video.play();
+
+            mixPreviewActive = true;
+            mixPreviewButton.textContent = '■ Stop preview';
+
+        } catch (error) {
+            stopMusicSource();
+            mixPreviewActive = false;
+            mixPreviewButton.textContent = '▶ Preview final mix';
+            showSoundStatus(error.message || 'Could not preview the audio mix.');
+        }
+    }
+
+    originalVolumeInput.addEventListener('input', updateMixerVolumes);
+    musicVolumeInput.addEventListener('input', updateMixerVolumes);
+    soundSearch.addEventListener('input', renderSoundLibrary);
+    mixPreviewButton.addEventListener('click', previewFinalMix);
+
+    document.getElementById('mt-sound-remove').addEventListener('click', () => {
+        stopMusicSource();
+        selectedSound = null;
+        selectedAudioBuffer = null;
+        selectedSoundBox.hidden = true;
+        showSoundStatus('Added music removed. Original video sound will remain.');
+        renderSoundLibrary();
+    });
+
+    video.addEventListener('pause', () => {
+        if (mixPreviewActive && !trimExporting) {
+            stopMusicSource();
+            mixPreviewActive = false;
+            mixPreviewButton.textContent = '▶ Preview final mix';
+        }
+    });
+
+    loadSoundLibrary();
+
+    // ===== END MINITIK LITE SOUND MIXER =====
+
+    // ===== MINITIK VISUAL VIDEO TRIMMER =====
+    const trimStartInput = document.getElementById('mt-trim-start');
+    const trimEndInput = document.getElementById('mt-trim-end');
+    const trimSelection = document.getElementById('mt-trim-selection');
+    const trimFilmstrip = document.getElementById('mt-filmstrip');
+
+    let videoDuration = 0;
+    let trimStart = 0;
+    let trimEnd = 0;
+    let trimExporting = false;
+
+    function trimTime(value) {
+        const seconds = Math.max(0, Math.floor(value || 0));
+        const minutes = Math.floor(seconds / 60);
+        const remainder = seconds % 60;
+        return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+    }
+
+    function updateTrimDisplay() {
+        if (!videoDuration) return;
+
+        const startPercent = trimStart / videoDuration * 100;
+        const endPercent = trimEnd / videoDuration * 100;
+
+        trimSelection.style.setProperty('--trim-start', `${startPercent}%`);
+        trimSelection.style.setProperty('--trim-end', `${endPercent}%`);
+        trimSelection.style.setProperty('--trim-width', `${endPercent - startPercent}%`);
+
+        document.getElementById('mt-trim-start-label').textContent = trimTime(trimStart);
+        document.getElementById('mt-trim-end-label').textContent = trimTime(trimEnd);
+        document.getElementById('mt-trim-duration').textContent =
+            `${trimTime(trimEnd - trimStart)} selected`;
+
+        document.getElementById('mt-trim-kept').textContent =
+            `Kept: ${trimTime(trimEnd - trimStart)}`;
+
+        document.getElementById('mt-trim-removed').textContent =
+            `Removed: ${trimTime(videoDuration - (trimEnd - trimStart))}`;
+    }
+
+    function seekVideoTo(seconds) {
+        return new Promise((resolve, reject) => {
+            if (!Number.isFinite(seconds)) {
+                reject(new Error('Invalid video timestamp.'));
+                return;
+            }
+
+            if (Math.abs(video.currentTime - seconds) < 0.04) {
+                resolve();
+                return;
+            }
+
+            const timeout = window.setTimeout(() => {
+                video.removeEventListener('seeked', onSeeked);
+                reject(new Error('The video could not seek to the selected frame.'));
+            }, 8000);
+
+            function onSeeked() {
+                window.clearTimeout(timeout);
+                resolve();
+            }
+
+            video.addEventListener('seeked', onSeeked, {once:true});
+
+            try {
+                video.currentTime = seconds;
+            } catch (error) {
+                window.clearTimeout(timeout);
+                video.removeEventListener('seeked', onSeeked);
+                reject(error);
+            }
+        });
+    }
+
+    async function createVideoThumbnails() {
+        if (!videoDuration || !video.videoWidth || !video.videoHeight) return;
+
+        trimFilmstrip.innerHTML = '';
+        const count = 9;
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = 144;
+        thumbCanvas.height = 82;
+        const ctx = thumbCanvas.getContext('2d');
+        const originalTime = video.currentTime;
+        const wasPaused = video.paused;
+
+        try {
+            for (let i = 0; i < count; i++) {
+                const timestamp = videoDuration * (i / (count - 1));
+                await seekVideoTo(timestamp);
+
+                ctx.drawImage(video, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
+                const image = document.createElement('img');
+                image.alt = `Video frame ${i + 1}`;
+                image.src = thumbCanvas.toDataURL('image/jpeg', 0.65);
+                trimFilmstrip.appendChild(image);
+            }
+        } catch (error) {
+            trimFilmstrip.textContent = 'Some video thumbnails could not be generated.';
+        } finally {
+            try {
+                await seekVideoTo(Math.min(originalTime, videoDuration));
+            } catch (_) {}
+
+            if (!wasPaused) {
+                video.play().catch(() => {});
+            }
+        }
+    }
+
+    function initializeVideoTrim() {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+
+        videoDuration = video.duration;
+        trimStart = 0;
+        trimEnd = videoDuration;
+
+        trimStartInput.value = 0;
+        trimEndInput.value = 1000;
+
+        updateTrimDisplay();
+        createVideoThumbnails();
+    }
+
+    video.addEventListener('loadedmetadata', initializeVideoTrim);
+    video.addEventListener('durationchange', () => {
+        if (!videoDuration && Number.isFinite(video.duration)) {
+            initializeVideoTrim();
+        }
+    });
+
+    trimStartInput.addEventListener('input', () => {
+        if (!videoDuration) return;
+
+        const proposed = Number(trimStartInput.value) / 1000 * videoDuration;
+        const minimumGap = Math.min(0.25, videoDuration / 10);
+
+        trimStart = Math.max(0, Math.min(proposed, trimEnd - minimumGap));
+        trimStartInput.value = Math.round(trimStart / videoDuration * 1000);
+
+        updateTrimDisplay();
+        video.pause();
+        video.currentTime = trimStart;
+    });
+
+    trimEndInput.addEventListener('input', () => {
+        if (!videoDuration) return;
+
+        const proposed = Number(trimEndInput.value) / 1000 * videoDuration;
+        const minimumGap = Math.min(0.25, videoDuration / 10);
+
+        trimEnd = Math.min(videoDuration, Math.max(proposed, trimStart + minimumGap));
+        trimEndInput.value = Math.round(trimEnd / videoDuration * 1000);
+
+        updateTrimDisplay();
+        video.pause();
+        video.currentTime = trimEnd;
+    });
+
+    video.addEventListener('timeupdate', () => {
+        if (videoDuration && !trimExporting && video.currentTime >= trimEnd) {
+            video.pause();
+            stopMusicSource();
+            mixPreviewActive = false;
+            mixPreviewButton.textContent = '▶ Preview final mix';
+            video.currentTime = trimStart;
+        }
+    });
+
+    async function exportTrimmedVideo() {
+        const fullClip =
+            !videoDuration ||
+            (trimStart <= 0.05 && trimEnd >= videoDuration - 0.05);
+
+        const originalVolume = Number(originalVolumeInput.value);
+
+        if (fullClip && !selectedAudioBuffer && originalVolume >= 100) {
+            return selectedFile;
+        }
+
+        const capture = video.captureStream || video.mozCaptureStream;
+
+        if (!capture || !window.MediaRecorder) {
+            throw new Error(
+                'Video and music export is not supported in this browser. Try an updated Chrome browser.'
+            );
+        }
+
+        if (trimExporting) {
+            throw new Error('A video export is already running.');
+        }
+
+        trimExporting = true;
+        video.pause();
+        stopMusicSource();
+        mixPreviewActive = false;
+        mixPreviewButton.textContent = '▶ Preview final mix';
+
+        let stream = null;
+        let recorder = null;
+        let chunks = [];
+
+        try {
+            await ensureAudioMix();
+            updateMixerVolumes();
+
+            if (selectedSound && !selectedAudioBuffer) {
+                throw new Error('The selected music has not finished loading.');
+            }
+
+            await seekVideoTo(trimStart);
+
+            stream = capture.call(video);
+
+            const videoTracks = stream.getVideoTracks();
+            const audioTracks = mixDestination.stream.getAudioTracks();
+
+            if (!videoTracks.length) {
+                throw new Error('Could not capture the video track.');
+            }
+
+            if (!audioTracks.length) {
+                throw new Error('Could not create the mixed audio track.');
+            }
+
+            const combinedStream = new MediaStream([
+                ...videoTracks,
+                ...audioTracks
+            ]);
+
+            const formats = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm'
+            ];
+
+            const mimeType = formats.find(type =>
+                MediaRecorder.isTypeSupported(type)
+            );
+
+            recorder = new MediaRecorder(
+                combinedStream,
+                mimeType ? {mimeType} : undefined
+            );
+
+            const resultPromise = new Promise((resolve, reject) => {
+                const timeout = window.setTimeout(() => {
+                    if (recorder.state !== 'inactive') recorder.stop();
+                    reject(new Error('Audio/video export took too long. Try a shorter clip.'));
+                }, Math.max(30000, (trimEnd - trimStart) * 4000));
+
+                recorder.ondataavailable = event => {
+                    if (event.data && event.data.size) {
+                        chunks.push(event.data);
+                    }
+                };
+
+                recorder.onerror = () => {
+                    window.clearTimeout(timeout);
+                    reject(new Error('The browser encountered an error during video export.'));
+                };
+
+                recorder.onstop = () => {
+                    window.clearTimeout(timeout);
+
+                    const type = recorder.mimeType || 'video/webm';
+                    const blob = new Blob(chunks, {type});
+
+                    if (!blob.size) {
+                        reject(new Error('The exported video is empty.'));
+                        return;
+                    }
+
+                    if (blob.size > 49 * 1024 * 1024) {
+                        reject(new Error('The exported video exceeds the 50 MB upload limit.'));
+                        return;
+                    }
+
+                    resolve(new File(
+                        [blob],
+                        'minitik_mixed_video.webm',
+                        {type}
+                    ));
+                };
+            });
+
+            recorder.start(250);
+
+            if (selectedAudioBuffer) {
+                startMusicSource();
+            }
+
+            await video.play();
+
+            await new Promise((resolve, reject) => {
+                const checkEnd = () => {
+                    if (video.currentTime >= trimEnd) {
+                        video.removeEventListener('timeupdate', checkEnd);
+                        resolve();
+                    }
+                };
+
+                const onError = () => {
+                    video.removeEventListener('timeupdate', checkEnd);
+                    reject(new Error('Video playback failed during export.'));
+                };
+
+                video.addEventListener('timeupdate', checkEnd);
+                video.addEventListener('error', onError, {once:true});
+
+                if (video.currentTime >= trimEnd) {
+                    checkEnd();
+                }
+            });
+
+            video.pause();
+            stopMusicSource();
+
+            if (recorder.state !== 'inactive') {
+                recorder.stop();
+            }
+
+            const exportedFile = await resultPromise;
+
+            await seekVideoTo(trimStart);
+
+            return exportedFile;
+
+        } finally {
+            trimExporting = false;
+            video.pause();
+            stopMusicSource();
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+    }
+
+    // ===== END MINITIK VISUAL VIDEO TRIMMER =====
+
+    document.getElementById('mt-cover').addEventListener('click', () => {
+        if (!video.videoWidth || !video.videoHeight) {
+            alert('Wait for the video to load, then try again.');
+            return;
+        }
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+            if (!blob) {
+                alert('Could not capture this cover frame.');
+                return;
+            }
+            coverBlob = blob;
+            document.getElementById('mt-cover-status').textContent = 'Custom video cover frame selected.';
+        }, 'image/jpeg', 0.9);
+    });
+
+
+    // ===== MINITIK PHOTO SLIDESHOW EXPORT =====
+    const slideshowList = document.getElementById('mt-slideshow-list');
+    const slideDurationInput = document.getElementById('mt-slide-duration');
+    const slideTransitionInput = document.getElementById('mt-slide-transition');
+    const slideshowPreviewButton = document.getElementById('mt-slideshow-preview');
+    const slideshowPreviewStatus = document.getElementById('mt-slideshow-preview-status');
+    const slideshowResult = document.getElementById('mt-slideshow-result');
+
+    function renderSlideshowList() {
+        slideshowList.replaceChildren();
+
+        selectedPhotos.forEach((file, index) => {
+            const item = document.createElement('div');
+            item.className = 'mt-slide-item';
+
+            const image = document.createElement('img');
+            image.alt = `Photo ${index + 1}`;
+            image.src = URL.createObjectURL(file);
+
+            const info = document.createElement('div');
+            info.className = 'mt-slide-info';
+
+            const title = document.createElement('strong');
+            title.textContent = `${index + 1}. ${file.name}`;
+
+            const meta = document.createElement('small');
+            meta.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB`;
+
+            info.append(title, meta);
+
+            const buttons = document.createElement('div');
+            buttons.className = 'mt-slide-buttons';
+
+            const up = document.createElement('button');
+            up.type = 'button';
+            up.textContent = '↑';
+            up.disabled = index === 0;
+            up.setAttribute('aria-label', 'Move photo up');
+            up.addEventListener('click', () => moveSlideshowPhoto(index, -1));
+
+            const down = document.createElement('button');
+            down.type = 'button';
+            down.textContent = '↓';
+            down.disabled = index === selectedPhotos.length - 1;
+            down.setAttribute('aria-label', 'Move photo down');
+            down.addEventListener('click', () => moveSlideshowPhoto(index, 1));
+
+            buttons.append(up, down);
+            item.append(image, info, buttons);
+            slideshowList.appendChild(item);
+        });
+    }
+
+    function moveSlideshowPhoto(index, direction) {
+        const next = index + direction;
+        if (next < 0 || next >= selectedPhotos.length) return;
+
+        const moved = selectedPhotos.splice(index, 1)[0];
+        selectedPhotos.splice(next, 0, moved);
+        renderSlideshowList();
+    }
+
+    function loadSlideshowImage(file) {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            const url = URL.createObjectURL(file);
+
+            image.onload = () => {
+                URL.revokeObjectURL(url);
+                resolve(image);
+            };
+
+            image.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error(`Could not read ${file.name}.`));
+            };
+
+            image.src = url;
+        });
+    }
+
+    function drawSlideshowPhoto(ctx, image, alpha, offsetX, width, height) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.filter = photoFilter();
+
+        const cropX = Math.max(0, Math.min(0.9, cropBox.x));
+        const cropY = Math.max(0, Math.min(0.9, cropBox.y));
+        const cropW = Math.max(0.1, Math.min(1 - cropX, cropBox.w));
+        const cropH = Math.max(0.1, Math.min(1 - cropY, cropBox.h));
+
+        const sx = cropX * image.naturalWidth;
+        const sy = cropY * image.naturalHeight;
+        const sw = cropW * image.naturalWidth;
+        const sh = cropH * image.naturalHeight;
+
+        const rotated = rotation % 180 !== 0;
+        const sourceW = rotated ? sh : sw;
+        const sourceH = rotated ? sw : sh;
+        const scale = Math.min(width / sourceW, height / sourceH);
+        const drawW = sourceW * scale;
+        const drawH = sourceH * scale;
+
+        ctx.translate(offsetX + width / 2, height / 2);
+        ctx.rotate(rotation * Math.PI / 180);
+
+        ctx.drawImage(
+            image,
+            sx, sy, sw, sh,
+            -drawW / 2, -drawH / 2, drawW, drawH
+        );
+
+        ctx.restore();
+    }
+
+    async function exportPhotoSlideshow() {
+        if (!selectedPhotos.length) {
+            throw new Error('Select at least one photo.');
+        }
+
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+            throw new Error('Slideshow export needs an updated Chrome browser.');
+        }
+
+        if (selectedSound && !selectedAudioBuffer) {
+            throw new Error('Wait for the selected music to finish loading.');
+        }
+
+        const images = [];
+        for (const file of selectedPhotos) {
+            images.push(await loadSlideshowImage(file));
+        }
+
+        const width = 720;
+        const height = 1280;
+        const outputCanvas = document.createElement('canvas');
+        outputCanvas.width = width;
+        outputCanvas.height = height;
+        const ctx = outputCanvas.getContext('2d');
+
+        if (!ctx) throw new Error('Could not create the slideshow editor.');
+
+        await ensureAudioMix();
+        updateMixerVolumes();
+
+        // Photos have no original audio track.
+        originalGain.gain.setValueAtTime(0, audioContext.currentTime);
+
+        const canvasStream = outputCanvas.captureStream(30);
+        const audioTracks = mixDestination.stream.getAudioTracks();
+
+        if (!canvasStream.getVideoTracks().length || !audioTracks.length) {
+            canvasStream.getTracks().forEach(track => track.stop());
+            throw new Error('The browser could not prepare the slideshow audio/video tracks.');
+        }
+
+        const combinedStream = new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...audioTracks
+        ]);
+
+        const formats = [
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+        ];
+        const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type));
+
+        let recorder;
+        const chunks = [];
+        const duration = Number(slideDurationInput.value) || 3;
+        const transition = slideTransitionInput.value;
+        const transitionTime = transition === 'none' ? 0 : 0.5;
+        const totalDuration = images.length * duration;
+
+        try {
+            recorder = new MediaRecorder(
+                combinedStream,
+                mimeType ? {mimeType} : undefined
+            );
+
+            const resultPromise = new Promise((resolve, reject) => {
+                const timeout = window.setTimeout(() => {
+                    if (recorder.state !== 'inactive') recorder.stop();
+                    reject(new Error('Slideshow export timed out. Try fewer photos.'));
+                }, Math.max(30000, totalDuration * 3000));
+
+                recorder.ondataavailable = event => {
+                    if (event.data && event.data.size) chunks.push(event.data);
+                };
+
+                recorder.onerror = () => {
+                    window.clearTimeout(timeout);
+                    reject(new Error('The browser encountered an error exporting the slideshow.'));
+                };
+
+                recorder.onstop = () => {
+                    window.clearTimeout(timeout);
+                    const blob = new Blob(chunks, {
+                        type: recorder.mimeType || 'video/webm'
+                    });
+
+                    if (!blob.size) {
+                        reject(new Error('The slideshow export is empty.'));
+                    } else if (blob.size > 49 * 1024 * 1024) {
+                        reject(new Error('The slideshow exceeds the 50 MB upload limit. Reduce its duration or photo count.'));
+                    } else {
+                        resolve(new File(
+                            [blob],
+                            'minitik_photo_slideshow.webm',
+                            {type: blob.type}
+                        ));
+                    }
+                };
+            });
+
+            recorder.start(250);
+
+            if (selectedAudioBuffer) startMusicSource();
+
+            const started = performance.now();
+            const frame = () => {
+                const elapsed = (performance.now() - started) / 1000;
+
+                if (elapsed >= totalDuration) return;
+
+                const index = Math.min(
+                    images.length - 1,
+                    Math.floor(elapsed / duration)
+                );
+                const localTime = elapsed - index * duration;
+
+                ctx.fillStyle = '#08080b';
+                ctx.fillRect(0, 0, width, height);
+
+                if (transition === 'fade' && transitionTime &&
+                    localTime < transitionTime && index > 0) {
+                    const progress = localTime / transitionTime;
+                    drawSlideshowPhoto(ctx, images[index - 1], 1 - progress, 0, width, height);
+                    drawSlideshowPhoto(ctx, images[index], progress, 0, width, height);
+                } else if (transition === 'slide' && transitionTime &&
+                    localTime < transitionTime && index > 0) {
+                    const progress = localTime / transitionTime;
+                    drawSlideshowPhoto(ctx, images[index - 1], 1, -progress * width, width, height);
+                    drawSlideshowPhoto(ctx, images[index], 1, (1 - progress) * width, width, height);
+                } else {
+                    drawSlideshowPhoto(ctx, images[index], 1, 0, width, height);
+                }
+
+                requestAnimationFrame(frame);
+            };
+
+            requestAnimationFrame(frame);
+
+            await new Promise(resolve => window.setTimeout(
+                resolve,
+                Math.ceil(totalDuration * 1000)
+            ));
+
+            stopMusicSource();
+
+            if (recorder.state !== 'inactive') recorder.stop();
+
+            const file = await resultPromise;
+            return file;
+
+        } finally {
+            stopMusicSource();
+
+            // Restore the user's selected audio mixer levels.
+            if (
+                audioContext &&
+                audioContext.state !== 'closed' &&
+                originalGain &&
+                musicGain
+            ) {
+                updateMixerVolumes();
+            }
+
+            canvasStream.getTracks().forEach(track => track.stop());
+        }
+    }
+
+    slideshowPreviewButton.addEventListener('click', async () => {
+        if (busy || !selectedPhotos.length) return;
+
+        slideshowPreviewButton.disabled = true;
+        slideshowPreviewStatus.textContent = 'Rendering your slideshow with its selected music...';
+
+        try {
+            const file = await exportPhotoSlideshow();
+            const url = URL.createObjectURL(file);
+
+            if (slideshowResult.dataset.previewUrl) {
+                URL.revokeObjectURL(slideshowResult.dataset.previewUrl);
+            }
+
+            slideshowResult.dataset.previewUrl = url;
+            slideshowResult.src = url;
+            slideshowResult.style.display = 'block';
+            slideshowResult.load();
+
+            slideshowPreviewStatus.textContent =
+                'Preview ready. Play it below to review the complete slideshow and music.';
+        } catch (error) {
+            slideshowPreviewStatus.textContent =
+                error.message || 'Could not render the slideshow preview.';
+        } finally {
+            slideshowPreviewButton.disabled = false;
+        }
+    });
+    // ===== END MINITIK PHOTO SLIDESHOW EXPORT =====
+
+    function exportPhoto() {
+        return new Promise((resolve, reject) => {
+            const source = new Image();
+            source.onload = () => {
+                const sourceWidth = source.naturalWidth;
+                const sourceHeight = source.naturalHeight;
+
+                const sx = Math.round(cropBox.x * sourceWidth);
+                const sy = Math.round(cropBox.y * sourceHeight);
+                const sw = Math.max(1, Math.round(cropBox.w * sourceWidth));
+                const sh = Math.max(1, Math.round(cropBox.h * sourceHeight));
+
+                const width = Math.min(sw, sourceWidth - sx);
+                const height = Math.min(sh, sourceHeight - sy);
+                const sideways = rotation % 180 !== 0;
+
+                canvas.width = sideways ? height : width;
+                canvas.height = sideways ? width : height;
+
+                const ctx = canvas.getContext('2d');
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(rotation * Math.PI / 180);
+                ctx.filter = photoFilter();
+
+                ctx.drawImage(
+                    source,
+                    sx, sy, width, height,
+                    -width / 2, -height / 2, width, height
+                );
+                canvas.toBlob(blob => {
+                    if (!blob) return reject(new Error('Could not export the edited photo.'));
+                    resolve(new File([blob], 'minitik_edited.jpg', {type:'image/jpeg'}));
+                }, 'image/jpeg', 0.92);
+            };
+            source.onerror = () => reject(new Error('Could not read the selected photo.'));
+            source.src = objectUrl;
+        });
+    }
+
+    function setStatus(message, percent) {
+        status.style.display = 'block';
+        statusText.textContent = message;
+        progressFill.style.width = `${percent || 0}%`;
+    }
+
+    publish.addEventListener('click', async () => {
+        if (!selectedFile || busy) return;
+        busy = true;
+        publish.disabled = true;
+        setStatus('Preparing your post...', 2);
+
+        try {
+            let uploadFile;
+
+            if (isPhoto && (slideshowMode || selectedAudioBuffer)) {
+                setStatus('Creating your photo video with music...', 4);
+                uploadFile = await exportPhotoSlideshow();
+            } else if (isPhoto) {
+                uploadFile = await exportPhoto();
+            } else {
+                setStatus('Preparing trimmed video...', 4);
+                uploadFile = await exportTrimmedVideo();
+            }
+            const data = new FormData();
+            data.append('video', uploadFile, uploadFile.name);
+            data.append('caption', document.getElementById('mt-caption').value);
+            data.append('filter', isPhoto && !slideshowMode && !selectedAudioBuffer ? 'MiniTik Studio' : 'None');
+            data.append('csrf_token', {{ csrf_token()|tojson }});
+
+            if ((!isPhoto || slideshowMode || selectedAudioBuffer) && coverBlob) {
+                data.append('cover', coverBlob, 'minitik_cover.jpg');
+            }
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload_post_async');
+            xhr.setRequestHeader('X-CSRFToken', {{ csrf_token()|tojson }});
+
+            xhr.upload.onprogress = event => {
+                if (event.lengthComputable) {
+                    const pct = Math.round(event.loaded / event.total * 100);
+                    setStatus(`Uploading media · ${pct}%`, pct);
+                }
+            };
+
+            xhr.onload = () => {
+                let result = {};
+                try { result = JSON.parse(xhr.responseText); } catch (_) {}
+                if (xhr.status >= 200 && xhr.status < 300 && result.success) {
+                    setStatus('Post published successfully. Opening your feed...', 100);
+                    window.setTimeout(() => window.location.href = '/', 1100);
+                } else {
+                    busy = false;
+                    publish.disabled = false;
+                    setStatus(result.error || 'Upload failed. Please try again.', 0);
+                }
+            };
+
+            xhr.onerror = () => {
+                busy = false;
+                publish.disabled = false;
+                setStatus('Network error. Check your connection and try again.', 0);
+            };
+
+            xhr.send(data);
+        } catch (error) {
+            busy = false;
+            publish.disabled = false;
+            setStatus(error.message || 'Could not prepare this media.', 0);
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (slideshowResult.dataset.previewUrl) {
+            URL.revokeObjectURL(slideshowResult.dataset.previewUrl);
+        }
+        slideshowList.querySelectorAll('img').forEach(image => {
+            if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+        });
+    });
+})();
+</script>
+{% endblock %}

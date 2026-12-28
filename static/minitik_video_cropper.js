@@ -347,11 +347,20 @@
         video.addEventListener('pause',drawPreview);
 
         function outputDimensions() {
-            const ratio = crop.w/crop.h;
+            const ratio = crop.w / crop.h;
+            const maxDimension = 1280;
+
             if (ratio >= 1) {
-                return {width:1920,height:Math.max(1,Math.round(1920/ratio))};
+                return {
+                    width: maxDimension,
+                    height: Math.max(1, Math.round(maxDimension / ratio))
+                };
             }
-            return {width:Math.max(1,Math.round(1920*ratio)),height:1920};
+
+            return {
+                width: Math.max(1, Math.round(maxDimension * ratio)),
+                height: maxDimension
+            };
         }
 
         function drawExportFrame() {
@@ -531,7 +540,7 @@
             captureCanvas.height = dimensions.height;
 
             drawExportFrame();
-            captureStream = captureCanvas.captureStream(30);
+            captureStream = captureCanvas.captureStream(24);
 
             const render = () => {
                 drawExportFrame();

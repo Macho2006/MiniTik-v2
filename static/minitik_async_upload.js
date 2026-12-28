@@ -8,254 +8,289 @@
 
     if (!forms.length) return;
 
-    let progressWindow = null;
-    let progressWindowReady = false;
-    let pendingHandoff = null;
-    let readyTimer = null;
+    let activeRequest = null;
+    let activeOverlay = null;
 
-    function restoreButton(form, button) {
-        if (!button) return;
+    function createProgressOverlay() {
+        const overlay = document.createElement('div');
 
-        button.disabled = false;
-        button.textContent = button.dataset.originalText || 'Share Post';
+        overlay.id = 'minitik-upload-overlay';
+
+        overlay.style.cssText = `
+            position:fixed;
+            inset:0;
+            z-index:999999;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+            background:rgba(0,0,0,.88);
+            color:white;
+            font-family:Arial,sans-serif;
+        `;
+
+        overlay.innerHTML = `
+            <section style="
+                width:100%;
+                max-width:460px;
+                box-sizing:border-box;
+                padding:26px;
+                border:1px solid rgba(255,255,255,.14);
+                border-radius:20px;
+                background:#151822;
+                box-shadow:0 15px 60px rgba(0,0,0,.4);
+            ">
+                <h2 id="mt-upload-title"
+                    style="margin:0 0 12px;font-size:23px;">
+                    Preparing your post…
+                </h2>
+
+                <p id="mt-upload-message"
+                   style="color:#c5cbd8;line-height:1.6;">
+                    Preparing your media for upload.
+                </p>
+
+                <div style="
+                    height:11px;
+                    overflow:hidden;
+                    border-radius:20px;
+                    background:#303440;
+                    margin:24px 0 12px;
+                ">
+                    <div id="mt-upload-fill"
+                         style="
+                            width:0%;
+                            height:100%;
+                            border-radius:20px;
+                            background:linear-gradient(90deg,#00e5df,#ff2868);
+                            transition:width .15s;
+                         ">
+                    </div>
+                </div>
+
+                <strong id="mt-upload-percent">0%</strong>
+
+                <p id="mt-upload-note"
+                   style="color:#aab1c0;font-size:13px;line-height:1.5;">
+                    Please keep MiniTik open until publishing finishes.
+                </p>
+
+                <button id="mt-upload-close"
+                        type="button"
+                        hidden
+                        style="
+                            width:100%;
+                            padding:13px;
+                            margin-top:14px;
+                            border:0;
+                            border-radius:12px;
+                            background:#ff2868;
+                            color:white;
+                            font-weight:800;
+                        ">
+                    Return to MiniTik
+                </button>
+            </section>
+        `;
+
+        document.body.appendChild(overlay);
+
+        activeOverlay = overlay;
+
+        return overlay;
     }
 
-    function openProgressWindow() {
-        if (progressWindow && !progressWindow.closed) {
-            return progressWindow;
-        }
+    function setProgress(overlay, value) {
+        const safe = Math.max(0, Math.min(100, Math.round(value)));
 
-        progressWindowReady = false;
+        overlay.querySelector('#mt-upload-fill').style.width =
+            safe + '%';
 
-        progressWindow = window.open(
-            'about:blank',
-            'minitikUploadProgress',
-            'popup=yes,width=390,height=480,resizable=yes,scrollbars=yes'
-        );
-
-        if (!progressWindow) {
-            return null;
-        }
-
-        // Immediately replace the browser's blank screen with a branded
-        // loading screen while the real progress page is being requested.
-        try {
-            progressWindow.document.open();
-            progressWindow.document.write(
-                '<!doctype html><html><head>' +
-                '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-                '<title>MiniTik Upload</title>' +
-                '<style>' +
-                'body{margin:0;min-height:100vh;display:grid;place-items:center;' +
-                'background:#10131c;color:white;font-family:Arial,sans-serif}' +
-                '.card{text-align:center;padding:28px;max-width:300px}' +
-                '.dot{width:38px;height:38px;border:4px solid #444;' +
-                'border-top-color:#00e5df;border-radius:50%;' +
-                'margin:0 auto 20px;animation:spin .8s linear infinite}' +
-                'h2{font-size:21px;margin:0 0 10px}' +
-                'p{color:#b9c1ce;line-height:1.5;font-size:14px}' +
-                '@keyframes spin{to{transform:rotate(360deg)}}' +
-                '</style></head><body><div class="card">' +
-                '<div class="dot"></div><h2>MiniTik</h2>' +
-                '<p>Preparing your upload window…</p>' +
-                '</div></body></html>'
-            );
-            progressWindow.document.close();
-
-            progressWindow.location.replace('/upload/progress');
-        } catch (error) {
-            try {
-                progressWindow.close();
-            } catch (closeError) {}
-
-            progressWindow = null;
-            return null;
-        }
-
-        return progressWindow;
+        overlay.querySelector('#mt-upload-percent').textContent =
+            safe + '%';
     }
 
-    function sendHandoff() {
-        if (!pendingHandoff || !progressWindowReady) return;
+    function showError(overlay, message, form, button) {
+        overlay.querySelector('#mt-upload-title').textContent =
+            'Upload could not be completed';
 
-        if (!progressWindow || progressWindow.closed) {
-            const pending = pendingHandoff;
-            pendingHandoff = null;
+        overlay.querySelector('#mt-upload-message').textContent =
+            message;
 
-            if (readyTimer) {
-                clearTimeout(readyTimer);
-                readyTimer = null;
-            }
+        overlay.querySelector('#mt-upload-note').textContent =
+            'Your post has not been confirmed as published. Your selected media is still on this page.';
 
-            restoreButton(pending.form, pending.button);
-            alert(
-                'The upload window was closed before the media could be transferred. Please tap Share Post again.'
-            );
-            return;
-        }
+        const close = overlay.querySelector('#mt-upload-close');
 
-        const pending = pendingHandoff;
+        close.hidden = false;
+        close.textContent = 'Close and try again';
 
-        try {
-            progressWindow.postMessage(
-                {
-                    type: 'MINITIK_START_POST_UPLOAD',
-                    payload: pending.payload
-                },
-                window.location.origin
-            );
-
-            pendingHandoff = null;
-
-            if (readyTimer) {
-                clearTimeout(readyTimer);
-                readyTimer = null;
-            }
-
-            // The progress window now owns the upload request.
-            window.location.assign('/');
-        } catch (error) {
-            pendingHandoff = null;
-
-            if (readyTimer) {
-                clearTimeout(readyTimer);
-                readyTimer = null;
-            }
-
-            restoreButton(pending.form, pending.button);
-
-            alert(
-                'MiniTik could not transfer the selected media to the upload window. Please try again.'
-            );
-        }
-    }
-
-    window.addEventListener('message', function (event) {
-        if (event.origin !== window.location.origin) return;
-
-        if (!progressWindow || event.source !== progressWindow) return;
-
-        if (
-            !event.data ||
-            event.data.type !== 'MINITIK_UPLOAD_WINDOW_READY'
-        ) {
-            return;
-        }
-
-        progressWindowReady = true;
-        sendHandoff();
-    });
-
-    forms.forEach(function (form) {
-        let bypassNextSubmit = false;
-
-        form.addEventListener('submit', function (event) {
-            // Used only if the popup cannot complete the handoff.
-            if (bypassNextSubmit) {
-                bypassNextSubmit = false;
-                return;
-            }
-
-            // Open synchronously during the user's original tap.
-            // The photo/video editors may still be processing.
-            if (!progressWindow || progressWindow.closed) {
-                openProgressWindow();
-            }
-
-            // Popup blocked: preserve the original normal form upload.
-            if (!progressWindow) {
-                return;
-            }
-
-            // Photo/video editors prevent the first submit while preparing
-            // edited media. Let them finish before collecting the file.
-            if (event.defaultPrevented) {
-                return;
-            }
-
-            // This is the final submit after any editor processing.
-            event.preventDefault();
-
-            if (pendingHandoff) return;
-
-            const fileInput = form.querySelector('input[name="video"]');
-            const coverInput = form.querySelector('input[name="cover"]');
-            const captionInput = form.querySelector('[name="caption"]');
-            const filterInput = form.querySelector('[name="filter"]');
-            const csrfInput = form.querySelector('[name="csrf_token"]');
-
-            const file = fileInput && fileInput.files
-                ? fileInput.files[0]
-                : null;
-
-            const cover = coverInput && coverInput.files
-                ? coverInput.files[0]
-                : null;
-
-            const csrfToken = csrfInput ? csrfInput.value : '';
-
-            if (!file || !csrfToken) {
-                restoreButton(form, event.submitter);
-                alert('Select a photo or video before sharing.');
-                return;
-            }
-
-            const button = event.submitter ||
-                form.querySelector('button[type="submit"], input[type="submit"]');
+        close.onclick = function () {
+            overlay.remove();
+            activeOverlay = null;
+            activeRequest = null;
 
             if (button) {
-                if (!button.dataset.originalText) {
-                    button.dataset.originalText =
-                        button.textContent.trim() || 'Share Post';
-                }
+                button.disabled = false;
+                button.textContent =
+                    button.dataset.originalText || 'Share Post';
+            }
+        };
+    }
 
-                button.disabled = true;
-                button.textContent = 'Uploading…';
+    function startUpload(form, button) {
+        if (activeRequest) return;
+
+        const fileInput = form.querySelector('input[name="video"]');
+        const csrfInput = form.querySelector('input[name="csrf_token"]');
+
+        const file = fileInput && fileInput.files
+            ? fileInput.files[0]
+            : null;
+
+        const token = csrfInput ? csrfInput.value : '';
+
+        if (!file) {
+            alert('Please select a photo or video first.');
+            return;
+        }
+
+        if (!token) {
+            alert('Your security token is missing. Refresh the page and try again.');
+            return;
+        }
+
+        if (button) {
+            if (!button.dataset.originalText) {
+                button.dataset.originalText =
+                    button.textContent.trim() || 'Share Post';
             }
 
-            pendingHandoff = {
-                form: form,
-                button: button,
-                payload: {
-                    file: file,
-                    cover: cover || null,
-                    caption: captionInput ? captionInput.value : '',
-                    filter: filterInput ? filterInput.value : 'None',
-                    csrfToken: csrfToken
-                }
-            };
+            button.disabled = true;
+            button.textContent = 'Uploading…';
+        }
 
-            if (progressWindowReady) {
-                sendHandoff();
+        const overlay = createProgressOverlay();
+
+        const title = overlay.querySelector('#mt-upload-title');
+        const message = overlay.querySelector('#mt-upload-message');
+        const note = overlay.querySelector('#mt-upload-note');
+
+        title.textContent = 'Uploading your post…';
+        message.textContent =
+            'Sending your photo or video directly to MiniTik.';
+
+        const formData = new FormData(form);
+
+        const xhr = new XMLHttpRequest();
+
+        activeRequest = xhr;
+
+        xhr.open('POST', '/api/upload_post_async', true);
+
+        xhr.setRequestHeader('X-CSRFToken', token);
+
+        xhr.upload.addEventListener('progress', function (event) {
+            if (!event.lengthComputable) {
+                message.textContent = 'Uploading your media…';
                 return;
             }
 
-            // Wait briefly for the progress page to finish loading.
-            readyTimer = setTimeout(function () {
-                if (!pendingHandoff) return;
+            const progress = (event.loaded / event.total) * 100;
 
-                const pending = pendingHandoff;
-                pendingHandoff = null;
-                readyTimer = null;
+            setProgress(overlay, progress);
 
-                restoreButton(pending.form, pending.button);
+            if (progress >= 100) {
+                title.textContent = 'Processing your post…';
 
-                if (progressWindow && !progressWindow.closed) {
-                    progressWindow.close();
-                }
+                message.textContent =
+                    'Your media has been transferred. MiniTik is saving your post.';
 
-                progressWindow = null;
-                progressWindowReady = false;
+                note.textContent =
+                    'Please wait for the publishing confirmation.';
+            } else {
+                message.textContent =
+                    'Uploading your media…';
+            }
+        });
 
-                // Resume the existing form submission as a fallback.
-                bypassNextSubmit = true;
+        xhr.onload = function () {
+            let result = {};
 
-                if (pending.button) {
-                    form.requestSubmit(pending.button);
-                } else {
-                    form.requestSubmit();
-                }
-            }, 15000);
+            try {
+                result = JSON.parse(xhr.responseText || '{}');
+            } catch (error) {}
+
+            if (
+                xhr.status >= 200 &&
+                xhr.status < 300 &&
+                result.success
+            ) {
+                setProgress(overlay, 100);
+
+                title.textContent = 'Post published!';
+
+                message.textContent =
+                    result.message || 'Your post is now on MiniTik.';
+
+                note.textContent =
+                    'Returning to your feed…';
+
+                activeRequest = null;
+
+                setTimeout(function () {
+                    window.location.assign('/');
+                }, 1200);
+
+                return;
+            }
+
+            let errorMessage = result.error ||
+                'The server could not publish your post.';
+
+            if (xhr.status === 413) {
+                errorMessage =
+                    'This media file exceeds the server upload size limit. Please try a smaller file.';
+            }
+
+            showError(overlay, errorMessage, form, button);
+        };
+
+        xhr.onerror = function () {
+            showError(
+                overlay,
+                'A network error interrupted the upload. Check your connection and try again.',
+                form,
+                button
+            );
+        };
+
+        xhr.onabort = function () {
+            showError(
+                overlay,
+                'The upload was interrupted. You can try again.',
+                form,
+                button
+            );
+        };
+
+        xhr.send(formData);
+    }
+
+    forms.forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            // Let the existing photo and video editors finish first.
+            if (event.defaultPrevented) return;
+
+            event.preventDefault();
+
+            if (activeRequest) return;
+
+            const button = event.submitter ||
+                form.querySelector('button[type="submit"]');
+
+            startUpload(form, button);
         });
     });
+
 })();

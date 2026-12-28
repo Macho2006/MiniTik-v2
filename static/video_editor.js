@@ -204,7 +204,7 @@
             </select>
         </div>
 
-        
+
         <div id="minitik-audio-mixer" style="margin-top:14px;padding:15px;background:#181818;border-radius:12px;">
             <h3 style="margin:0 0 14px;">Audio Studio</h3>
 
@@ -289,7 +289,168 @@
         </div>
     `;
 
-    photoEditor.insertAdjacentElement('afterend', editor);
+    // MiniTik video editor entry button.
+    const editorLauncher = document.createElement('div');
+    editorLauncher.id = 'minitik-video-editor-launcher';
+    editorLauncher.hidden = true;
+    editorLauncher.style.cssText =
+        'margin:14px 0;padding:14px;border:1px solid #343744;' +
+        'border-radius:16px;background:#151923;';
+
+    const launcherButton = document.createElement('button');
+    launcherButton.type = 'button';
+    launcherButton.textContent = '✂  Edit video';
+    launcherButton.style.cssText =
+        'width:100%;min-height:49px;border:0;border-radius:12px;' +
+        'background:linear-gradient(110deg,#ff245f,#d90049);' +
+        'color:white;font-size:15px;font-weight:900;';
+
+    const launcherHint = document.createElement('p');
+    launcherHint.textContent =
+        'Open the full-screen studio to add text, crop, trim and edit audio.';
+    launcherHint.style.cssText =
+        'margin:9px 0 0;color:#aab1c2;font-size:12px;text-align:center;';
+
+    editorLauncher.appendChild(launcherButton);
+    editorLauncher.appendChild(launcherHint);
+
+    photoEditor.insertAdjacentElement('afterend', editorLauncher);
+    editorLauncher.insertAdjacentElement('afterend', editor);
+
+    // Full-screen studio appearance.
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.id = 'minitik-fullscreen-video-studio-style';
+    fullscreenStyle.textContent = `
+        #minitik-video-editor-launcher button {
+            cursor:pointer;
+        }
+
+        #video-editor.minitik-video-fullscreen {
+            display:block !important;
+            position:fixed !important;
+            inset:0 !important;
+            z-index:99999 !important;
+            width:100% !important;
+            height:100vh !important;
+            height:100dvh !important;
+            max-height:100vh !important;
+            max-height:100dvh !important;
+            box-sizing:border-box !important;
+            margin:0 !important;
+            padding:12px 12px 30px !important;
+            overflow-x:hidden !important;
+            overflow-y:auto !important;
+            border:0 !important;
+            border-radius:0 !important;
+            background:#090b12 !important;
+            color:#f5f6fb !important;
+            overscroll-behavior:contain;
+            -webkit-overflow-scrolling:touch;
+        }
+
+        #video-editor .minitik-studio-topbar {
+            position:sticky;
+            top:-12px;
+            z-index:100;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:10px;
+            margin:-12px -12px 14px;
+            padding:12px;
+            padding-top:max(12px, env(safe-area-inset-top));
+            background:rgba(9,11,18,.97);
+            border-bottom:1px solid #292d3a;
+        }
+
+        #video-editor .minitik-studio-topbar button {
+            min-height:40px;
+            padding:8px 14px;
+            border:1px solid #34394a;
+            border-radius:11px;
+            background:#1a1e29;
+            color:white;
+            font-size:13px;
+            font-weight:800;
+        }
+
+        #video-editor .minitik-studio-topbar .minitik-studio-done {
+            border:0;
+            background:linear-gradient(110deg,#ff245f,#d90049);
+        }
+
+        #video-editor .minitik-studio-title {
+            min-width:0;
+            text-align:center;
+            font-size:15px;
+            font-weight:900;
+        }
+
+        #video-editor > .editor-heading {
+            display:none !important;
+        }
+
+        #video-editor #video-preview {
+            display:block;
+            width:100%;
+            max-height:36vh !important;
+            object-fit:contain;
+            background:#03040a !important;
+            border-radius:13px;
+        }
+
+        #video-editor .mt-crop-workspace {
+            margin:10px 0 !important;
+            padding:10px !important;
+        }
+
+        #video-editor .mt-crop-canvas {
+            max-height:48vh !important;
+        }
+
+        #video-editor #minitik-video-text-studio {
+            margin-top:12px !important;
+        }
+
+        @media (max-width:420px) {
+            #video-editor.minitik-video-fullscreen {
+                padding-left:10px !important;
+                padding-right:10px !important;
+            }
+
+            #video-editor .minitik-studio-topbar {
+                margin-left:-10px;
+                margin-right:-10px;
+                padding-left:10px;
+                padding-right:10px;
+            }
+        }
+    `;
+    document.head.appendChild(fullscreenStyle);
+
+    // Keep the editor inside the upload form while presenting it full-screen.
+    const studioTopbar = document.createElement('div');
+    studioTopbar.className = 'minitik-studio-topbar';
+    studioTopbar.innerHTML =
+        '<button type="button" class="minitik-studio-back">‹ Back</button>' +
+        '<div class="minitik-studio-title">MiniTik Studio</div>' +
+        '<button type="button" class="minitik-studio-done">Done ✓</button>';
+
+    editor.insertBefore(studioTopbar, editor.firstChild);
+
+    function closeFullscreenStudio() {
+        editor.classList.remove('visible', 'minitik-video-fullscreen');
+    }
+
+    function openFullscreenStudio() {
+        editor.classList.add('visible', 'minitik-video-fullscreen');
+    }
+
+    launcherButton.addEventListener('click', openFullscreenStudio);
+    studioTopbar.querySelector('.minitik-studio-back')
+        .addEventListener('click', closeFullscreenStudio);
+    studioTopbar.querySelector('.minitik-studio-done')
+        .addEventListener('click', closeFullscreenStudio);
 
     const video = editor.querySelector('#video-preview');
     video.crossOrigin = 'anonymous';
@@ -338,7 +499,41 @@
     const textEnd = editor.querySelector('#mt-video-text-end');
     const textStatus = editor.querySelector('#mt-video-text-status');
 
-    // MiniTik compact Video Text Studio tabs.
+
+    const textStudio = editor.querySelector('#minitik-video-text-studio');
+    if (textStudio) {
+        textStudio.style.background = 'linear-gradient(155deg,#191d27,#11141b)';
+        textStudio.style.border = '1px solid #343744';
+        textStudio.style.borderRadius = '18px';
+        textStudio.style.boxShadow = '0 12px 30px rgba(0,0,0,.22)';
+        textStudio.style.padding = '16px';
+
+        const studioHeading = textStudio.querySelector('h3');
+        if (studioHeading) {
+            studioHeading.style.fontSize = '19px';
+            studioHeading.style.fontWeight = '900';
+            studioHeading.style.letterSpacing = '-.3px';
+        }
+
+        if (textAddButton) {
+            textAddButton.style.background =
+                'linear-gradient(110deg,#ff245f,#e6004c)';
+            textAddButton.style.boxShadow =
+                '0 5px 16px rgba(255,36,95,.2)';
+            textAddButton.style.minHeight = '44px';
+        }
+
+        if (textRemoveButton) {
+            textRemoveButton.style.minHeight = '44px';
+            textRemoveButton.style.borderRadius = '11px';
+        }
+
+        if (textLayerList) {
+            textLayerList.style.gap = '8px';
+            textLayerList.style.padding = '3px 0';
+        }
+    }
+// MiniTik compact Video Text Studio tabs.
     (function () {
         const controls = editor.querySelector('#mt-video-text-controls');
         const textLabel = textContent.previousElementSibling;
@@ -352,12 +547,15 @@
         const tabBar = document.createElement('div');
         tabBar.style.cssText =
             'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));' +
-            'gap:7px;margin:12px 0 9px;';
+            'gap:6px;margin:13px 0 10px;padding:5px;' +
+            'border:1px solid #343744;border-radius:14px;' +
+            'background:#11141b;';
 
         const content = document.createElement('div');
         content.style.cssText =
-            'padding:11px;background:#202020;border:1px solid #383838;' +
-            'border-radius:10px;';
+            'padding:14px;background:linear-gradient(160deg,#202430,#171a22);' +
+            'border:1px solid #343744;border-radius:15px;' +
+            'box-shadow:0 8px 24px rgba(0,0,0,.18);';
 
         const sections = {};
         const buttons = {};
@@ -368,9 +566,10 @@
             button.type = 'button';
             button.textContent = name;
             button.style.cssText =
-                'padding:10px 3px;border:1px solid #444;' +
-                'border-radius:9px;background:#292929;color:#ddd;' +
-                'font-size:11px;font-weight:800;';
+                'min-width:0;padding:11px 3px;border:1px solid #343744;' +
+                'border-radius:10px;background:#20232c;color:#cbd0dc;' +
+                'font-size:12px;font-weight:800;letter-spacing:.1px;' +
+                'transition:background .15s,border-color .15s,color .15s;';
 
             const section = document.createElement('div');
             section.style.display = 'none';
@@ -394,7 +593,7 @@
         });
 
         sections.text.style.gap = '8px';
-        sections.style.style.gap = '10px';
+        sections.style.gap = '10px';
         sections.timing.style.gap = '8px';
         sections.layers.style.gap = '8px';
 
@@ -438,8 +637,12 @@
 
     function textLayerIsVisible(layer) {
         const time = Number(video.currentTime) || 0;
-        return time >= layer.start && time <= layer.end &&
-            String(layer.text || '').trim().length > 0;
+        const hasText = String(layer.text || '').trim().length > 0;
+        const isSelected = layer.id === selectedVideoTextId;
+        const isWithinTime = time >= layer.start && time <= layer.end;
+
+        // Keep the selected layer visible, even before the user types.
+        return isSelected || (hasText && isWithinTime);
     }
 
     function updateVideoTextPreview() {
@@ -628,6 +831,52 @@
         textEnd.value = layer.end;
     }
 
+    function updateVideoTextLayerElement(layer) {
+        const item = videoTextOverlay.querySelector(
+            '[data-video-text-id="' + layer.id + '"]'
+        );
+        if (!item) return;
+
+        const dragHandle = item.querySelector(
+            '[data-video-text-drag-handle]'
+        );
+
+        let textNode = Array.prototype.find.call(
+            item.childNodes,
+            function (node) {
+                return node.nodeType === 3;
+            }
+        );
+
+        if (!textNode) {
+            textNode = document.createTextNode('');
+            item.insertBefore(textNode, dragHandle || null);
+        }
+
+        textNode.nodeValue = layer.text || '';
+
+        item.style.left = layer.x + '%';
+        item.style.top = layer.y + '%';
+        item.style.textAlign = layer.align;
+        item.style.color = layer.color;
+        item.style.fontFamily = JSON.stringify(layer.font);
+        item.style.fontSize = Math.max(
+            12,
+            Math.min(64, videoTextOverlay.clientWidth * layer.size / 360)
+        ) + 'px';
+        item.style.fontWeight = layer.bold ? '900' : '400';
+        item.style.background = layer.backgroundEnabled
+            ? layer.background : 'transparent';
+        item.style.padding = layer.backgroundEnabled ? '5px 9px' : '0';
+        item.style.borderRadius = layer.backgroundEnabled ? '6px' : '0';
+        item.style.outline = layer.id === selectedVideoTextId
+            ? '1px dashed #20c997' : 'none';
+        item.style.outlineOffset = '4px';
+        item.style.textShadow = '0 2px 5px #000';
+
+        updateVideoTextPreview();
+    }
+
     function updateSelectedVideoText() {
         const layer = selectedTextLayer();
         if (!layer) return;
@@ -653,7 +902,7 @@
 
         textSizeLabel.textContent = layer.size;
 
-        renderVideoTextOverlay();
+        updateVideoTextLayerElement(layer);
     }
 
     textAddButton.addEventListener('click', function () {
@@ -1351,7 +1600,8 @@
         renderVideoTextLayerButtons();
         renderVideoTextOverlay();
 
-        editor.classList.remove('visible');
+        closeFullscreenStudio();
+        editorLauncher.hidden = true;
     }
 
     function getRecorderMimeType() {
@@ -1656,7 +1906,8 @@
         previewUrl = URL.createObjectURL(file);
         video.src = previewUrl;
 
-        editor.classList.add('visible');
+        closeFullscreenStudio();
+        editorLauncher.hidden = false;
 
         information.textContent = 'Reading video information...';
         exportStatus.textContent =
