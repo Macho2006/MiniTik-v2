@@ -1471,6 +1471,21 @@ def upload_post_async():
                 pass
 # ===== END MINITIK ASYNC POST UPLOAD =====
 
+# ===== MINITIK PWA ROOT SERVICE WORKER =====
+@app.route('/sw.js', methods=['GET'])
+def minitik_service_worker():
+    response = app.send_static_file('sw.js')
+    response.headers['Service-Worker-Allowed'] = '/'
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
+# ===== END MINITIK PWA ROOT SERVICE WORKER =====
+
+# ===== MINITIK PWA OFFLINE PAGE =====
+@app.route('/offline', methods=['GET'])
+def minitik_offline():
+    return render_template('offline.html')
+# ===== END MINITIK PWA OFFLINE PAGE =====
+
 # ===== MINITIK LITE CREATE STUDIO =====
 @app.route('/upload/lite', methods=['GET'])
 @login_required

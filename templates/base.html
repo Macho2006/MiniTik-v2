@@ -6,7 +6,18 @@
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#ff0050">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/static/sw.js');}</script>
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/minitik-192.png">
+    <link rel="apple-touch-icon" href="/static/icons/minitik-192.png">
+    <script>
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', {scope: '/'})
+            .catch(function (error) {
+              console.warn('MiniTik service worker registration failed:', error);
+            });
+        });
+      }
+    </script>
     <style>
         * { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #000; color: #fff; margin: 0; padding: 0; }
