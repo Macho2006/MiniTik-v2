@@ -73,7 +73,7 @@ header, .navbar, .header, .top-nav-transparent { display: none !important; }
 }
 
 
-.sound-toggle {
+.playback-toggle {
     position: absolute;
     top: calc(65px + env(safe-area-inset-top));
     right: 15px;
@@ -86,6 +86,57 @@ header, .navbar, .header, .top-nav-transparent { display: none !important; }
     border: 1px solid rgba(255,255,255,.35);
     font-size: 19px;
     cursor: pointer;
+}
+
+
+/* TikTok-style double-tap heart animation */
+.video-container {
+    position: relative;
+}
+
+.double-tap-heart {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 15;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2) rotate(-15deg);
+    color: #ff2458;
+    font-size: clamp(76px, 22vw, 125px);
+    line-height: 1;
+    text-shadow: 0 5px 25px rgba(0,0,0,.35);
+}
+
+.double-tap-heart.show {
+    animation: minitik-heart-pop .75s ease-out forwards;
+}
+
+@keyframes minitik-heart-pop {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.2) rotate(-15deg);
+    }
+    18% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.2) rotate(8deg);
+    }
+    38% {
+        transform: translate(-50%, -50%) scale(1) rotate(0);
+    }
+    75% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .double-tap-heart.show {
+        animation-duration: .2s;
+    }
 }
 
 .post-video {
@@ -742,8 +793,8 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
     transform: scale(.94);
 }
 
-/* Sound button */
-.sound-toggle {
+/* Video playback button */
+.playback-toggle {
     border: 1px solid rgba(0,242,234,.38);
     background: rgba(12,14,22,.78);
     box-shadow: 0 4px 16px rgba(0,0,0,.35);
@@ -752,7 +803,7 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
     transition: transform .16s ease, border-color .16s ease;
 }
 
-.sound-toggle:active {
+.playback-toggle:active {
     transform: scale(.92);
     border-color: var(--mt-violet);
 }
@@ -761,7 +812,7 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
 .side-actions .action-btn:focus-visible,
 .follow-btn-side:focus-visible,
 .follow-btn-info:focus-visible,
-.sound-toggle:focus-visible {
+.playback-toggle:focus-visible {
     outline: 2px solid var(--mt-cyan);
     outline-offset: 4px;
 }
@@ -770,7 +821,7 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
     .side-actions .action-btn,
     .follow-btn-side,
     .follow-btn-info,
-    .sound-toggle {
+    .playback-toggle {
         transition: none;
     }
 }
@@ -899,10 +950,12 @@ body { padding-bottom: 0 !important; margin:0; background:#000 }
             {% if video['type'] == 'image' %}
                 <img src="{{ video['video'] }}" class="post-media">
             {% else %}
-                <video src="{{ video['video'] }}" poster="{{ video['cover'] or '' }}" autoplay loop muted playsinline class="post-video" preload="metadata"></video>
-                <button type="button" class="sound-toggle"
-                aria-label="Turn sound on"
-                onclick="toggleSound(this)">🔇</button>
+                <video src="{{ video['video'] }}" poster="{{ video['cover'] or '' }}" autoplay loop playsinline class="post-video" preload="metadata"></video>
+                <span class="double-tap-heart" aria-hidden="true">♥</span>
+                <button type="button" class="playback-toggle"
+                aria-label="Pause video"
+                title="Pause video"
+                onclick="toggleVideoPlayback(this)">⏸</button>
             {% endif %}
         </div>
 
@@ -1163,50 +1216,158 @@ document.querySelectorAll('.like-btn').forEach(btn => {
 
 const videos = document.querySelectorAll('.video-item video');
 
+// TikTok-style single-tap playback and double-tap liking.
+const videoTapTimers = new WeakMap();
+const videoLastTaps = new WeakMap();
+
+function showVideoHeart(video) {
+    const container = video.closest('.video-container');
+    if (!container) return;
+
+    let heart = container.querySelector('.double-tap-heart');
+
+    if (!heart) {
+        heart = document.createElement('span');
+        heart.className = 'double-tap-heart';
+        heart.setAttribute('aria-hidden', 'true');
+        heart.textContent = '♥';
+        container.appendChild(heart);
+    }
+
+    heart.classList.remove('show');
+    void heart.offsetWidth;
+    heart.classList.add('show');
+}
+
+function toggleVideoElement(video) {
+    if (video.paused) {
+        video.play().catch(() => {
+            updatePlaybackButton(video);
+        });
+    } else {
+        video.pause();
+    }
+
+    updatePlaybackButton(video);
+}
+
+videos.forEach(video => {
+    video.addEventListener('click', event => {
+        // Ignore taps on controls and links.
+        if (event.target.closest('button, a')) return;
+
+        const now = Date.now();
+        const previousTap = videoLastTaps.get(video) || 0;
+
+        if (now - previousTap < 280) {
+            clearTimeout(videoTapTimers.get(video));
+            videoTapTimers.delete(video);
+            videoLastTaps.delete(video);
+
+            const likeButton = video.closest('.video-item')
+                ?.querySelector('.like-btn');
+
+            // Double-tap likes, but never accidentally unlikes.
+            if (likeButton && !likeButton.classList.contains('liked')) {
+                likeButton.click();
+            }
+
+            showVideoHeart(video);
+            return;
+        }
+
+        videoLastTaps.set(video, now);
+
+        const timer = setTimeout(() => {
+            if (videoLastTaps.get(video) === now) {
+                videoLastTaps.delete(video);
+                toggleVideoElement(video);
+            }
+            videoTapTimers.delete(video);
+        }, 280);
+
+        videoTapTimers.set(video, timer);
+    });
+});
+
+
+
+function updatePlaybackButton(video) {
+    const button = video.closest('.video-container')
+        ?.querySelector('.playback-toggle');
+
+    if (!button) return;
+
+    if (video.paused) {
+        button.textContent = '▶';
+        button.setAttribute('aria-label', 'Play video');
+        button.title = 'Play video';
+    } else {
+        button.textContent = '⏸';
+        button.setAttribute('aria-label', 'Pause video');
+        button.title = 'Pause video';
+    }
+}
+
+function toggleVideoPlayback(button) {
+    const video = button.closest('.video-container')
+        ?.querySelector('video');
+
+    if (!video) return;
+
+    if (video.paused) {
+        video.play().catch(() => {
+            updatePlaybackButton(video);
+        });
+    } else {
+        video.pause();
+    }
+
+    updatePlaybackButton(video);
+}
+
+videos.forEach(video => {
+    video.muted = false;
+
+    video.addEventListener('play', () => {
+        updatePlaybackButton(video);
+    });
+
+    video.addEventListener('pause', () => {
+        updatePlaybackButton(video);
+    });
+
+    video.addEventListener('ended', () => {
+        updatePlaybackButton(video);
+    });
+});
+
 const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         const video = entry.target;
-        const button = video.closest('.video-container')?.querySelector('.sound-toggle');
 
         if (entry.isIntersecting) {
             videos.forEach(other => {
                 if (other !== video) {
                     other.pause();
-                    other.muted = true;
-                    const b = other.closest('.video-container')?.querySelector('.sound-toggle');
-                    if (b) {
-                        b.textContent = '🔇';
-                        b.setAttribute('aria-label', 'Turn sound on');
-                    }
                 }
             });
-            video.play().catch(() => {});
+
+            video.play().catch(() => {
+                updatePlaybackButton(video);
+            });
         } else {
             video.pause();
             video.currentTime = 0;
-            video.muted = true;
-            if (button) {
-                button.textContent = '🔇';
-                button.setAttribute('aria-label', 'Turn sound on');
-            }
         }
+
+        updatePlaybackButton(video);
     });
 }, {threshold: 0.65});
 
 videos.forEach(video => {
-    video.muted = true;
     observer.observe(video);
 });
-
-function toggleSound(button) {
-    const video = button.closest('.video-container')?.querySelector('video');
-    if (!video) return;
-
-    video.muted = !video.muted;
-    button.textContent = video.muted ? '🔇' : '🔊';
-    button.setAttribute('aria-label',
-        video.muted ? 'Turn sound on' : 'Turn sound off');
-}
 
 let feedPollInFlight = false;
 
