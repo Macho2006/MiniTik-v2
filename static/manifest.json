@@ -9,7 +9,10 @@
   "orientation": "portrait",
   "background_color": "#050505",
   "theme_color": "#ff0050",
-  "categories": ["social", "entertainment"],
+  "categories": [
+    "social",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "/static/icons/minitik-192.png",
@@ -28,6 +31,31 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "display_override": [
+    "standalone"
+  ],
+  "shortcuts": [
+    {
+      "name": "Create",
+      "short_name": "Create",
+      "description": "Create a photo or video on MiniTik.",
+      "url": "/upload/lite"
+    },
+    {
+      "name": "Search",
+      "short_name": "Search",
+      "description": "Find creators and videos on MiniTik.",
+      "url": "/search"
+    },
+    {
+      "name": "Profile",
+      "short_name": "Profile",
+      "description": "Open your MiniTik profile.",
+      "url": "/profile"
     }
   ]
 }
