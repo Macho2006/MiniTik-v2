@@ -57,5 +57,28 @@
       "description": "Open your MiniTik profile.",
       "url": "/profile"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/screenshots/home.jpg",
+      "sizes": "1080x2400",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "MiniTik Home Feed"
+    },
+    {
+      "src": "/static/screenshots/profile.jpg",
+      "sizes": "1080x2400",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "MiniTik Profile"
+    },
+    {
+      "src": "/static/screenshots/creator.jpg",
+      "sizes": "1080x2400",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "MiniTik Creator Studio"
+    }
   ]
 }
