@@ -1472,6 +1472,24 @@ def upload_post_async():
 # ===== END MINITIK ASYNC POST UPLOAD =====
 
 # ===== MINITIK PWA ROOT SERVICE WORKER =====
+@app.route('/.well-known/assetlinks.json', methods=['GET'])
+def android_assetlinks():
+    response = jsonify([
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "com.minitik.app",
+                "sha256_cert_fingerprints": [
+                    "76:11:58:03:8E:12:7B:F8:26:C6:AD:03:BD:F2:47:A7:24:FE:03:CD:64:02:AA:C9:DB:92:C1:C9:14:C5:5D:13"
+                ]
+            }
+        }
+    ])
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
+
+
 @app.route('/sw.js', methods=['GET'])
 def minitik_service_worker():
     response = app.send_static_file('sw.js')
